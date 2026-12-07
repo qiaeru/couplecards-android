@@ -142,7 +142,10 @@ internal fun CardFront(
   textShown: Boolean = true,
   cascade: Boolean = false,
   shine: Boolean = true,
-  announce: Boolean = true
+  announce: Boolean = true,
+  holoPoint: () -> Offset = { Offset(0.5f, 0.5f) },
+  holoAlpha: () -> Float = { 0f },
+  streak: () -> Float = { -1f }
 ) {
   val reduced = rememberReducedMotion()
   val foil = card.foil
@@ -315,8 +318,10 @@ internal fun CardFront(
         )
       )
     }
+    Holo(holoPoint, holoAlpha)
     if (foil) Sparkles(sparkleClock, reduced)
-    if (shine && !reduced) Shine(shineX)
+    if (shine && !reduced) Shine(shineX, holoAlpha)
+    Streak(streak)
   }
 }
 
@@ -578,43 +583,127 @@ private fun Sparkles(clock: State<Float>, reduced: Boolean) {
 
 /** The idle glint that sweeps across the face every 6.5 seconds. */
 @Composable
-private fun BoxScope.Shine(progress: State<Float>) {
+private fun BoxScope.Shine(progress: State<Float>, holoAlpha: () -> Float) {
   Canvas(Modifier.matchParentSize()) {
     val p = progress.value
-    if (p <= 0f || p >= 1f) return@Canvas
+    // The tilt reflections take over from the idle glint while they show.
+    val alpha = 1f - holoAlpha()
+    if (p <= 0f || p >= 1f || alpha <= 0f) return@Canvas
     val bandWidth = size.width * 0.55f
-    val left = bandWidth * (-1.8f + 4.4f * p)
-    val top = -0.2f * size.height
-    val bottom = 1.2f * size.height
-    val cy = size.height / 2
-    // skewX(-14deg) around the center: the top leans right, the bottom left.
-    val lean = SKEW_14
-    val path = Path().apply {
-      moveTo(left - lean * (top - cy), top)
-      lineTo(left + bandWidth - lean * (top - cy), top)
-      lineTo(left + bandWidth - lean * (bottom - cy), bottom)
-      lineTo(left - lean * (bottom - cy), bottom)
-      close()
-    }
-    drawPath(
-      path,
-      Brush.horizontalGradient(
+    drawSkewedBand(
+      left = bandWidth * (-1.8f + 4.4f * p),
+      bandWidth = bandWidth,
+      lean = SKEW_14,
+      alpha = alpha,
+      stops = arrayOf(
         0f to Color.Transparent,
         0.28f to Color.White.a(0.05f),
         0.44f to goldPale.a(0.14f),
         0.5f to gold.a(0.30f),
         0.56f to goldPale.a(0.14f),
         0.72f to Color.White.a(0.05f),
-        1f to Color.Transparent,
-        startX = left,
-        endX = left + bandWidth
-      ),
-      blendMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) BlendMode.Screen else BlendMode.SrcOver
+        1f to Color.Transparent
+      )
     )
   }
 }
 
+/** The light streak that sweeps the face as the card turns over. */
+@Composable
+private fun BoxScope.Streak(progress: () -> Float) {
+  Canvas(Modifier.matchParentSize()) {
+    val p = progress()
+    if (p < 0f || p >= 1f) return@Canvas
+    val bandWidth = size.width * 0.45f
+    drawSkewedBand(
+      left = size.width * (-0.6f + 1.9f * p),
+      bandWidth = bandWidth,
+      lean = SKEW_12,
+      alpha = 1f,
+      stops = arrayOf(
+        0f to Color.Transparent,
+        0.45f to Color.White.a(0.28f),
+        0.5f to goldPale.a(0.5f),
+        0.55f to Color.White.a(0.28f),
+        1f to Color.Transparent
+      ),
+      screen = false
+    )
+  }
+}
+
+/**
+ * The reflections that follow the tilt: a gold glare under the light point
+ * and an iridescent band whose angle turns with it.
+ */
+@Composable
+private fun BoxScope.Holo(point: () -> Offset, alpha: () -> Float) {
+  Canvas(Modifier.matchParentSize()) {
+    val a = alpha()
+    if (a <= 0f) return@Canvas
+    val p = point()
+    val center = Offset(p.x * size.width, p.y * size.height)
+    val reach = max(
+      max(hypot(center.x, center.y), hypot(size.width - center.x, center.y)),
+      max(hypot(center.x, size.height - center.y), hypot(size.width - center.x, size.height - center.y))
+    )
+    drawRect(
+      Brush.radialGradient(
+        0f to gold.a(0.22f * a),
+        0.2f to gold.a(0.11f * a),
+        0.38f to gold.a(0.04f * a),
+        0.58f to Color.Transparent,
+        center = center,
+        radius = reach
+      )
+    )
+    drawRect(
+      cssLinearGradient(
+        p.x * 100f - 45f,
+        size,
+        0f to Color.Transparent,
+        0.28f to Color.Transparent,
+        0.45f to gold.a(0.22f * a),
+        0.55f to accent2.a(0.20f * a),
+        0.62f to violet.a(0.15f * a),
+        0.78f to Color.Transparent,
+        1f to Color.Transparent
+      ),
+      blendMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) BlendMode.Overlay else BlendMode.SrcOver
+    )
+  }
+}
+
+/** A band skewed around the vertical center, overshooting the top and bottom. */
+private fun DrawScope.drawSkewedBand(
+  left: Float,
+  bandWidth: Float,
+  lean: Float,
+  alpha: Float,
+  stops: Array<Pair<Float, Color>>,
+  screen: Boolean = true
+) {
+  val top = -0.2f * size.height
+  val bottom = 1.2f * size.height
+  val cy = size.height / 2
+  // skewX(-n deg): the top leans right, the bottom left.
+  val path = Path().apply {
+    moveTo(left - lean * (top - cy), top)
+    lineTo(left + bandWidth - lean * (top - cy), top)
+    lineTo(left + bandWidth - lean * (bottom - cy), bottom)
+    lineTo(left - lean * (bottom - cy), bottom)
+    close()
+  }
+  drawPath(
+    path,
+    Brush.horizontalGradient(*stops, startX = left, endX = left + bandWidth),
+    alpha = alpha,
+    blendMode = if (screen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) BlendMode.Screen else BlendMode.SrcOver
+  )
+}
+
 private val SKEW_14 = kotlin.math.tan(14.0 * PI / 180.0).toFloat()
+private val SKEW_12 = kotlin.math.tan(12.0 * PI / 180.0).toFloat()
 private const val SQRT2 = 1.4142135f
 
 @Composable

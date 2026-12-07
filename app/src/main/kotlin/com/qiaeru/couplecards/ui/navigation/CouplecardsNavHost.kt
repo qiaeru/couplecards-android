@@ -3,6 +3,8 @@ package com.qiaeru.couplecards.ui.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -147,18 +149,20 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
       NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
-        modifier = Modifier.padding(innerPadding),
+        modifier = Modifier.fillMaxSize(),
         entryProvider = entryProvider {
           entry<Home> {
-            HomeScreen(
-              viewModel = viewModel,
-              onOpenDraw = { pile ->
-                snackbarHostState.currentSnackbarData?.dismiss()
-                backStack.add(Draw(pile))
-              },
-              onOpenBannedCollection = { backStack.add(Collection(filter = "banned")) },
-              onEmptyPile = { showSnackbar(emptyPileMessage) }
-            )
+            Padded(innerPadding) {
+              HomeScreen(
+                viewModel = viewModel,
+                onOpenDraw = { pile ->
+                  snackbarHostState.currentSnackbarData?.dismiss()
+                  backStack.add(Draw(pile))
+                },
+                onOpenBannedCollection = { backStack.add(Collection(filter = "banned")) },
+                onEmptyPile = { showSnackbar(emptyPileMessage) }
+              )
+            }
           }
           entry<Draw> { key ->
             DrawScreen(
@@ -168,22 +172,28 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
             )
           }
           entry<Rules> {
-            RulesScreen(onBack = { popToHome() })
+            Padded(innerPadding) {
+              RulesScreen(onBack = { popToHome() })
+            }
           }
           entry<Collection> { key ->
-            CollectionScreen(
-              initialFilter = key.filter,
-              viewModel = viewModel,
-              onOpenPreview = { cardId -> backStack.add(Preview(cardId)) },
-              onBack = { popToHome() }
-            )
+            Padded(innerPadding) {
+              CollectionScreen(
+                initialFilter = key.filter,
+                viewModel = viewModel,
+                onOpenPreview = { cardId -> backStack.add(Preview(cardId)) },
+                onBack = { popToHome() }
+              )
+            }
           }
           entry<History> {
-            HistoryScreen(
-              viewModel = viewModel,
-              onOpenPreview = { cardId -> backStack.add(Preview(cardId)) },
-              onBack = { popToHome() }
-            )
+            Padded(innerPadding) {
+              HistoryScreen(
+                viewModel = viewModel,
+                onOpenPreview = { cardId -> backStack.add(Preview(cardId)) },
+                onBack = { popToHome() }
+              )
+            }
           }
           entry<Preview> { key ->
             PreviewScreen(
@@ -196,17 +206,32 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
             )
           }
           entry<Settings> {
-            SettingsScreen(
-              viewModel = viewModel,
-              onBack = { popToHome() },
-              onResetData = {
-                viewModel.resetData()
-                showSnackbar(resetDataMessage)
-              }
-            )
+            Padded(innerPadding) {
+              SettingsScreen(
+                viewModel = viewModel,
+                onBack = { popToHome() },
+                onResetData = {
+                  viewModel.resetData()
+                  showSnackbar(resetDataMessage)
+                }
+              )
+            }
           }
         }
       )
     }
+  }
+}
+
+/** Tab screens sit between the system bars and the bottom navigation. */
+@Composable
+private fun Padded(padding: PaddingValues, content: @Composable () -> Unit) {
+  Box(
+    Modifier
+      .fillMaxSize()
+      .padding(padding)
+      .consumeWindowInsets(padding)
+  ) {
+    content()
   }
 }

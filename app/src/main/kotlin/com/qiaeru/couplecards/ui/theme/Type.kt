@@ -88,3 +88,18 @@ val Typography = Typography(
   labelMedium = Default.labelMedium.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
   labelSmall = Default.labelSmall.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold)
 )
+
+/** The wordmark: Fraunces at its softest and most wonky, as on the web logo. */
+@OptIn(ExperimentalTextApi::class)
+val FrauncesLogo = FontFamily(
+  Font(
+    R.font.fraunces_variable,
+    weight = FontWeight.Normal,
+    variationSettings = FontVariation.Settings(
+      FontVariation.weight(400),
+      FontVariation.Setting("opsz", 144f),
+      FontVariation.Setting("SOFT", 100f),
+      FontVariation.Setting("WONK", 1f)
+    )
+  )
+)
