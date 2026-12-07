@@ -1,8 +1,23 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
 }
+
+// The release version lives in gradle.properties; the tag is `v` + it, and
+// the version code follows from it so every release outgrows the last.
+val appVersion = providers.gradleProperty("couplecards.version").get()
+val (major, minor, patch) = appVersion.split(".").map(String::toInt)
+
+// Release signing, from keystore.properties on the dev machine or from
+// environment variables in CI. Without either, the release build is unsigned.
+val signing = Properties().apply {
+  rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
+fun signingValue(key: String, env: String): String? = signing.getProperty(key) ?: System.getenv(env)
+val storeFilePath = signingValue("storeFile", "COUPLECARDS_KEYSTORE")
 
 android {
   namespace = "com.qiaeru.couplecards"
@@ -13,15 +28,38 @@ android {
     applicationId = "com.qiaeru.couplecards"
     minSdk = 26
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = major * 10000 + minor * 100 + patch
+    versionName = appVersion
+  }
+
+  signingConfigs {
+    if (storeFilePath != null) {
+      create("release") {
+        storeFile = file(storeFilePath)
+        storePassword = signingValue("storePassword", "COUPLECARDS_STORE_PASSWORD")
+        keyAlias = signingValue("keyAlias", "COUPLECARDS_KEY_ALIAS")
+        keyPassword = signingValue("keyPassword", "COUPLECARDS_KEY_PASSWORD")
+      }
+    }
   }
 
   buildTypes {
     release {
-      isMinifyEnabled = false
-      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      isMinifyEnabled = true
+      isShrinkResources = true
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+      signingConfig = signingConfigs.findByName("release")
+      // No commit hash in the APK: a rebuild from the same tag must give the
+      // same bytes for F-Droid and IzzyOnDroid to verify it.
+      vcsInfo.include = false
     }
+  }
+
+  // The dependency block is encrypted with a Google key, which F-Droid and
+  // IzzyOnDroid refuse.
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
