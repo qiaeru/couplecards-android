@@ -3,6 +3,7 @@
   <string name="common_cancel">Cancelar</string>
   <string name="common_undo">Deshacer</string>
   <string name="common_confirm">Confirmar</string>
+  <string name="common_showAll">Mostrar todo</string>
   <string name="common_back">Atrás</string>
   <string name="common_dateAtTime">%1$s a las %2$s</string>
   <string name="nav_main">Navegación principal</string>

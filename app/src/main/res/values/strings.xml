@@ -4,6 +4,7 @@
   <string name="common_cancel">Cancel</string>
   <string name="common_undo">Undo</string>
   <string name="common_confirm">Confirm</string>
+  <string name="common_showAll">Show all</string>
   <string name="common_back">Back</string>
   <string name="common_dateAtTime">%1$s at %2$s</string>
   <string name="nav_main">Main navigation</string>
