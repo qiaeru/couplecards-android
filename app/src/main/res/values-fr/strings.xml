@@ -7,7 +7,6 @@
   <string name="common_back">Retour</string>
   <string name="common_dismiss">Fermer</string>
   <string name="common_dateAtTime">%1$s à %2$s</string>
-  <string name="nav_main">Navigation principale</string>
   <string name="piles_home_label">Domicile</string>
   <string name="piles_outdoor_label">Extérieur</string>
   <string name="home_pile_home_aria">Piocher dans le tas « Domicile »</string>

@@ -7,7 +7,6 @@
   <string name="common_back">Indietro</string>
   <string name="common_dismiss">Chiudi</string>
   <string name="common_dateAtTime">%1$s alle %2$s</string>
-  <string name="nav_main">Navigazione principale</string>
   <string name="piles_home_label">Casa</string>
   <string name="piles_outdoor_label">Fuori</string>
   <string name="home_pile_home_aria">Pesca dal mazzo «Casa»</string>
