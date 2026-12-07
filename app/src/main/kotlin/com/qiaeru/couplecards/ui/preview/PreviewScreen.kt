@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -25,7 +27,10 @@ import com.qiaeru.couplecards.R
 import com.qiaeru.couplecards.deck.FALLBACK_LOCALE
 import com.qiaeru.couplecards.deck.textFor
 import com.qiaeru.couplecards.ui.GameViewModel
+import com.qiaeru.couplecards.ui.common.HeightClass
 import com.qiaeru.couplecards.ui.common.Logo
+import com.qiaeru.couplecards.ui.common.heightClass
+import com.qiaeru.couplecards.ui.common.isShortLandscape
 import com.qiaeru.couplecards.ui.draw.ActionButton
 import com.qiaeru.couplecards.ui.draw.ActionStyle
 import com.qiaeru.couplecards.ui.draw.CardStage
@@ -76,55 +81,77 @@ fun PreviewScreen(
       .background(DrawBackdrop)
       .windowInsetsPadding(WindowInsets.safeDrawing)
   ) {
-    Logo(
-      modifier = Modifier
-        .align(Alignment.TopCenter)
-        .padding(top = 20.dp)
-    )
-    CardStage(
-      card = card,
-      label = pileLabel(card.pile),
-      text = text,
-      animateReveal = false,
-      swipeEnabled = false,
-      modifier = Modifier.padding(bottom = 68.dp)
-    )
-    Column(
-      modifier = Modifier
-        .align(Alignment.BottomCenter)
-        .padding(start = 16.dp, end = 16.dp, bottom = 20.dp)
-        .widthIn(max = 300.dp)
-        .fillMaxWidth(),
-      verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-      if (banned) {
+    val landscape = isShortLandscape()
+    val compact = heightClass() != HeightClass.REGULAR
+    val stage: @Composable (Modifier) -> Unit = { stageModifier ->
+      CardStage(
+        card = card,
+        label = pileLabel(card.pile),
+        text = text,
+        animateReveal = false,
+        swipeEnabled = false,
+        modifier = stageModifier
+      )
+    }
+    val actions: @Composable (Modifier) -> Unit = { actionsModifier ->
+      Column(
+        modifier = actionsModifier.widthIn(max = 300.dp).fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
+      ) {
+        if (banned) {
+          ActionButton(
+            text = stringResource(R.string.collection_action_unban),
+            style = ActionStyle.SUCCESS,
+            modifier = Modifier.fillMaxWidth(),
+            compact = compact,
+            onClick = {
+              if (vibrationsEnabled) Haptics.vibrate(context, RestorePattern)
+              viewModel.unbanCard(cardId)
+              showSnackbar(restoredMessage, null) {}
+            }
+          )
+        } else {
+          ActionButton(
+            text = stringResource(R.string.collection_action_ban),
+            style = ActionStyle.DANGER,
+            modifier = Modifier.fillMaxWidth(),
+            compact = compact,
+            onClick = {
+              if (vibrationsEnabled) Haptics.vibrate(context, BanPattern)
+              viewModel.banCard(cardId)
+              showSnackbar(bannedMessage, undoActionLabel) { viewModel.unbanCard(cardId) }
+            }
+          )
+        }
         ActionButton(
-          text = stringResource(R.string.collection_action_unban),
-          style = ActionStyle.SUCCESS,
+          text = stringResource(R.string.draw_action_close),
+          style = ActionStyle.PRIMARY,
           modifier = Modifier.fillMaxWidth(),
-          onClick = {
-            if (vibrationsEnabled) Haptics.vibrate(context, RestorePattern)
-            viewModel.unbanCard(cardId)
-            showSnackbar(restoredMessage, null) {}
-          }
-        )
-      } else {
-        ActionButton(
-          text = stringResource(R.string.collection_action_ban),
-          style = ActionStyle.DANGER,
-          modifier = Modifier.fillMaxWidth(),
-          onClick = {
-            if (vibrationsEnabled) Haptics.vibrate(context, BanPattern)
-            viewModel.banCard(cardId)
-            showSnackbar(bannedMessage, undoActionLabel) { viewModel.unbanCard(cardId) }
-          }
+          compact = compact,
+          onClick = onExit
         )
       }
-      ActionButton(
-        text = stringResource(R.string.draw_action_close),
-        style = ActionStyle.PRIMARY,
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onExit
+    }
+    if (landscape) {
+      Row(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(32.dp)
+      ) {
+        stage(Modifier.weight(1f))
+        actions(Modifier.width(220.dp))
+      }
+    } else {
+      Logo(
+        modifier = Modifier
+          .align(Alignment.TopCenter)
+          .padding(top = if (compact) 12.dp else 20.dp)
+      )
+      stage(Modifier.padding(bottom = if (compact) 56.dp else 68.dp))
+      actions(
+        Modifier
+          .align(Alignment.BottomCenter)
+          .padding(start = 16.dp, end = 16.dp, bottom = if (compact) 12.dp else 20.dp)
       )
     }
   }

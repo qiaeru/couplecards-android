@@ -23,6 +23,9 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import com.qiaeru.couplecards.ui.common.HeightClass
+import com.qiaeru.couplecards.ui.common.heightClass
+import com.qiaeru.couplecards.ui.common.isShortLandscape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -318,9 +321,16 @@ internal fun CardStage(
     }
   }
 
+  val tier = heightClass()
+  val landscape = isShortLandscape()
   BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-    val stageW = min(340f, maxWidth.value * 0.82f)
-    val stageH = min(500f, maxHeight.value * 0.72f)
+    // The web's stage sizes, from tall phones down to a phone on its side.
+    val (stageW, stageH) = when {
+      landscape -> min(245f, maxHeight.value * 0.57f) to min(360f, maxHeight.value * 0.84f)
+      tier == HeightClass.TINY -> min(260f, maxWidth.value * 0.72f) to min(360f, maxHeight.value * 0.6f)
+      tier == HeightClass.SHORT -> min(300f, maxWidth.value * 0.8f) to min(420f, maxHeight.value * 0.64f)
+      else -> min(340f, maxWidth.value * 0.82f) to min(500f, maxHeight.value * 0.72f)
+    }
     val cardW = min(stageW, stageH * CARD_ASPECT)
     val cardH = cardW / CARD_ASPECT
     particles.cardHalf = Size(cardW / 2, cardH / 2)

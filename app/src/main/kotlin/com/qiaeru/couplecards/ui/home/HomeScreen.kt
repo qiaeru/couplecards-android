@@ -39,6 +39,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -73,6 +75,7 @@ import com.qiaeru.couplecards.deck.Pile
 import com.qiaeru.couplecards.draw.PileCount
 import com.qiaeru.couplecards.ui.GameViewModel
 import com.qiaeru.couplecards.ui.card.EmojiImage
+import com.qiaeru.couplecards.ui.common.windowSize
 import com.qiaeru.couplecards.ui.card.cssLinearGradient
 import com.qiaeru.couplecards.ui.card.cssRadialGradient
 import com.qiaeru.couplecards.ui.card.grainBrush
@@ -150,20 +153,37 @@ fun HomeScreen(
         }
       }
 
-      Box(
+      BoxWithConstraints(
         modifier = Modifier
           .weight(1f)
           .fillMaxWidth(),
         contentAlignment = Alignment.Center
       ) {
         val pileModifier = Modifier.aspectRatio(3f / 4f)
-        if (emptyPiles.isEmpty()) {
+        // Small phones get the web's narrower piles; a phone on its side, or
+        // any space too short for two stacked piles, lines them up instead.
+        val screen = windowSize()
+        val compact = screen.width.value <= 539 && screen.height.value <= 720
+        val gap = if (compact) 12.dp else 24.dp
+        val maxPile = if (compact) 152.dp else 186.dp
+        val stackedWidth = minOf(maxPile, (maxHeight - gap - 16.dp) / 2 * 0.75f)
+        val sideWidth = minOf(maxPile, (maxWidth - 12.dp) / 2, (maxHeight - 16.dp) * 0.75f)
+        val sideBySide = maxWidth > maxHeight || sideWidth > stackedWidth * 1.15f
+        if (emptyPiles.isEmpty() && !sideBySide) {
           Column(
-            modifier = Modifier.widthIn(max = 186.dp).fillMaxWidth().padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
+            modifier = Modifier.width(stackedWidth).padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically)
           ) {
             for (pile in Pile.entries) {
-              PileStack(pile, counts.getValue(pile), launching == pile, pileModifier.fillMaxWidth()) {
+              PileStack(pile, counts.getValue(pile), launching == pile, pileModifier.fillMaxWidth(), compact) {
+                tapPile(pile)
+              }
+            }
+          }
+        } else if (emptyPiles.isEmpty()) {
+          Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 24.dp)) {
+            for (pile in Pile.entries) {
+              PileStack(pile, counts.getValue(pile), launching == pile, pileModifier.width(sideWidth), compact) {
                 tapPile(pile)
               }
             }
@@ -177,7 +197,7 @@ fun HomeScreen(
           ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
               for (pile in Pile.entries) {
-                PileStack(pile, counts.getValue(pile), launching == pile, pileModifier.weight(1f)) {
+                PileStack(pile, counts.getValue(pile), launching == pile, pileModifier.weight(1f), compact) {
                   tapPile(pile)
                 }
               }
@@ -200,6 +220,7 @@ private fun PileStack(
   count: PileCount,
   launching: Boolean,
   modifier: Modifier,
+  compact: Boolean,
   onClick: () -> Unit
 ) {
   val reduced = rememberReducedMotion()
@@ -322,13 +343,13 @@ private fun PileStack(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
       ) {
-        EmojiImage(if (pile == Pile.HOME) "house" else "city", Modifier.size(36.dp))
+        EmojiImage(if (pile == Pile.HOME) "house" else "city", Modifier.size(if (compact) 28.dp else 36.dp))
         Text(
           text = label,
           style = TextStyle(
             fontFamily = Inter,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 18.sp,
+            fontSize = if (compact) 16.sp else 18.sp,
             letterSpacing = (-0.01).em,
             color = Color.White,
             textAlign = TextAlign.Center,

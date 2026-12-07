@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -68,7 +69,10 @@ import com.qiaeru.couplecards.deck.FALLBACK_LOCALE
 import com.qiaeru.couplecards.deck.Pile
 import com.qiaeru.couplecards.deck.textFor
 import com.qiaeru.couplecards.ui.GameViewModel
+import com.qiaeru.couplecards.ui.common.HeightClass
 import com.qiaeru.couplecards.ui.common.Logo
+import com.qiaeru.couplecards.ui.common.heightClass
+import com.qiaeru.couplecards.ui.common.isShortLandscape
 import com.qiaeru.couplecards.ui.feedback.Haptics
 import com.qiaeru.couplecards.ui.feedback.Sounds
 import com.qiaeru.couplecards.ui.feedback.rememberReducedMotion
@@ -156,6 +160,8 @@ fun DrawScreen(
   }
 
   val card = currentCard ?: return
+  val landscape = isShortLandscape()
+  val compact = heightClass() != HeightClass.REGULAR
   val locales = configuration.locales
   val localeCode = if (locales.size() > 0) locales[0].language else null
   val text = card.textFor(localeCode ?: FALLBACK_LOCALE)
@@ -194,49 +200,72 @@ fun DrawScreen(
       }
       .windowInsetsPadding(WindowInsets.safeDrawing)
   ) {
-    Logo(
-      modifier = Modifier
-        .align(Alignment.TopCenter)
-        .padding(top = 20.dp)
-    )
-    CardStage(
-      card = card,
-      label = pileLabel(pile),
-      text = text,
-      animateReveal = revealedId != card.id,
-      swipeEnabled = true,
+    val stage: @Composable (Modifier) -> Unit = { stageModifier ->
+      CardStage(
+        card = card,
+        label = pileLabel(pile),
+        text = text,
+        animateReveal = revealedId != card.id,
+        swipeEnabled = true,
+        modifier = stageModifier,
+        onRevealStart = {
+          actionsShown = false
+          if (settings.sounds) Sounds.draw()
+        },
+        onRevealed = {
+          if (revealedId != card.id) {
+            revealedId = card.id
+            vibrate(RevealPattern)
+            if (settings.sounds) Sounds.reveal(card.foil)
+          }
+          actionsShown = true
+        },
+        onSwipeThreshold = { vibrate(ThresholdPattern) },
+        onSwipe = { direction -> if (direction > 0) returnCard() else ban() }
+      )
+    }
+    val onRedraw = {
+      actionsShown = false
+      vibrate(RedrawPattern)
+      if (settings.sounds) Sounds.redraw()
+      viewModel.redraw()
+    }
+    if (landscape) {
+      // The card takes the height, the buttons stack beside it, and the
+      // decorative wordmark makes room.
+      Row(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(32.dp)
+      ) {
+        stage(Modifier.weight(1f))
+        Box(Modifier.width(220.dp)) {
+          if (actionsShown) {
+            DrawActions(Modifier, stacked = true, compact = true, onBan = ::ban, onReturn = ::returnCard, onRedraw = onRedraw)
+          }
+        }
+      }
+    } else {
+      Logo(
+        modifier = Modifier
+          .align(Alignment.TopCenter)
+          .padding(top = if (compact) 12.dp else 20.dp)
+      )
       // The buttons at the bottom take more room than the logo at the top:
       // lift the card back to the middle of the free space, as the web does.
-      modifier = Modifier.padding(bottom = 68.dp),
-      onRevealStart = {
-        actionsShown = false
-        if (settings.sounds) Sounds.draw()
-      },
-      onRevealed = {
-        if (revealedId != card.id) {
-          revealedId = card.id
-          vibrate(RevealPattern)
-          if (settings.sounds) Sounds.reveal(card.foil)
-        }
-        actionsShown = true
-      },
-      onSwipeThreshold = { vibrate(ThresholdPattern) },
-      onSwipe = { direction -> if (direction > 0) returnCard() else ban() }
-    )
-    if (actionsShown) {
-      DrawActions(
-        modifier = Modifier
-          .align(Alignment.BottomCenter)
-          .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
-        onBan = ::ban,
-        onReturn = ::returnCard,
-        onRedraw = {
-          actionsShown = false
-          vibrate(RedrawPattern)
-          if (settings.sounds) Sounds.redraw()
-          viewModel.redraw()
-        }
-      )
+      stage(Modifier.padding(bottom = if (compact) 56.dp else 68.dp))
+      if (actionsShown) {
+        DrawActions(
+          modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(start = 16.dp, end = 16.dp, bottom = if (compact) 12.dp else 20.dp),
+          stacked = false,
+          compact = compact,
+          onBan = ::ban,
+          onReturn = ::returnCard,
+          onRedraw = onRedraw
+        )
+      }
     }
   }
 }
@@ -244,32 +273,43 @@ fun DrawScreen(
 @Composable
 private fun DrawActions(
   modifier: Modifier,
+  stacked: Boolean,
+  compact: Boolean,
   onBan: () -> Unit,
   onReturn: () -> Unit,
   onRedraw: () -> Unit
 ) {
   val reduced = rememberReducedMotion()
+  val gap = if (compact) 6.dp else 8.dp
   Column(
     modifier = modifier
       .widthIn(max = 420.dp)
       .fillMaxWidth()
       .enterFrom(if (reduced) 0f else 20f, 0),
-    verticalArrangement = Arrangement.spacedBy(8.dp)
+    verticalArrangement = Arrangement.spacedBy(gap)
   ) {
+    if (stacked) {
+      ActionButton(stringResource(R.string.draw_action_ban), ActionStyle.DANGER, Modifier.fillMaxWidth(), compact, onBan)
+      ActionButton(stringResource(R.string.draw_action_return), ActionStyle.SUCCESS, Modifier.fillMaxWidth(), compact, onReturn)
+      ActionButton(stringResource(R.string.draw_action_redraw), ActionStyle.GHOST, Modifier.fillMaxWidth(), compact, onRedraw)
+      return@Column
+    }
     Row(
       modifier = Modifier.height(IntrinsicSize.Min),
-      horizontalArrangement = Arrangement.spacedBy(8.dp)
+      horizontalArrangement = Arrangement.spacedBy(gap)
     ) {
       ActionButton(
         text = stringResource(R.string.draw_action_ban),
         style = ActionStyle.DANGER,
         modifier = Modifier.weight(1f).fillMaxHeight().enterFrom(if (reduced) 0f else 12f, 0),
+        compact = compact,
         onClick = onBan
       )
       ActionButton(
         text = stringResource(R.string.draw_action_return),
         style = ActionStyle.SUCCESS,
         modifier = Modifier.weight(1f).fillMaxHeight().enterFrom(if (reduced) 0f else 12f, 60),
+        compact = compact,
         onClick = onReturn
       )
     }
@@ -277,6 +317,7 @@ private fun DrawActions(
       text = stringResource(R.string.draw_action_redraw),
       style = ActionStyle.GHOST,
       modifier = Modifier.fillMaxWidth().enterFrom(if (reduced) 0f else 12f, 140),
+      compact = compact,
       onClick = onRedraw
     )
   }
@@ -307,6 +348,7 @@ internal fun ActionButton(
   text: String,
   style: ActionStyle,
   modifier: Modifier = Modifier,
+  compact: Boolean = false,
   onClick: () -> Unit
 ) {
   val (background, textColor) = when (style) {
@@ -336,8 +378,8 @@ internal fun ActionButton(
       )
       .clickable(onClick = onClick)
       .semantics { role = Role.Button }
-      .heightIn(min = 48.dp)
-      .padding(horizontal = 14.dp, vertical = 12.dp),
+      .heightIn(min = if (compact) 40.dp else 48.dp)
+      .padding(horizontal = if (compact) 12.dp else 14.dp, vertical = if (compact) 9.dp else 12.dp),
     contentAlignment = Alignment.Center
   ) {
     Text(
@@ -345,7 +387,7 @@ internal fun ActionButton(
       style = TextStyle(
         fontFamily = Inter,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
+        fontSize = if (compact) 14.sp else 16.sp,
         color = textColor,
         textAlign = TextAlign.Center
       )

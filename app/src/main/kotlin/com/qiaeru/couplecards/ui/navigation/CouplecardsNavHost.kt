@@ -39,6 +39,7 @@ import com.qiaeru.couplecards.ui.UndoEvent
 import com.qiaeru.couplecards.ui.collection.CollectionScreen
 import com.qiaeru.couplecards.ui.common.AppBackground
 import com.qiaeru.couplecards.ui.common.Toast
+import com.qiaeru.couplecards.ui.common.isShortLandscape
 import com.qiaeru.couplecards.ui.draw.DrawScreen
 import com.qiaeru.couplecards.ui.history.HistoryScreen
 import com.qiaeru.couplecards.ui.home.HomeScreen
@@ -229,7 +230,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
         Modifier
           .align(Alignment.TopCenter)
           .windowInsetsPadding(WindowInsets.safeDrawing)
-          .padding(top = 68.dp)
+          .padding(top = if (isShortLandscape()) 12.dp else 68.dp)
       ) { Toast(it) }
     }
   }

@@ -80,7 +80,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
+import com.qiaeru.couplecards.ui.common.HeightClass
+import com.qiaeru.couplecards.ui.common.heightClass
 import androidx.compose.ui.unit.sp
 import com.qiaeru.couplecards.R
 import com.qiaeru.couplecards.deck.Card
@@ -152,6 +155,10 @@ internal fun CardFront(
   val reduced = rememberReducedMotion()
   val foil = card.foil
   val pile = card.pile
+  // The web shrinks the face on short screens (its 740 and 620 px queries).
+  val tier = heightClass()
+  val short = tier != HeightClass.REGULAR
+  val tiny = tier == HeightClass.TINY
   val announcement = stringResource(R.string.draw_announce, text.title, text.description)
   val pileLabel = if (foil) "$label · ${stringResource(R.string.draw_foil_rare)}" else label
 
@@ -229,31 +236,38 @@ internal fun CardFront(
     Column(
       modifier = Modifier
         .fillMaxSize()
-        .padding(14.dp)
+        .padding(if (short) 10.dp else 14.dp)
         .drawBehind { drawFrame(foil, border.value) }
-        .padding(start = 22.dp, top = 18.dp, end = 22.dp, bottom = 16.dp),
+        .then(
+          if (short) {
+            Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 12.dp)
+          } else {
+            Modifier.padding(start = 22.dp, top = 18.dp, end = 22.dp, bottom = 16.dp)
+          }
+        ),
       horizontalAlignment = Alignment.CenterHorizontally
     ) {
-      PileLabel(pileLabel, foil, Modifier.cascadeStep(150, 500))
+      PileLabel(pileLabel, foil, Modifier.cascadeStep(150, 500), letterSpacing = if (short) 0.2.em else 0.32.em)
       CardArt(
         slug = card.emojiOrDefault(),
         pile = pile,
         foil = foil,
         hearts = hearts,
         modifier = Modifier
-          .padding(top = 12.dp, bottom = 14.dp)
+          .padding(top = if (short) 8.dp else 12.dp, bottom = if (short) 10.dp else 14.dp)
           .fillMaxWidth()
-          .weight(1f)
+          .weight(1f),
+        emojiSize = if (short) 56.dp else 88.dp
       )
       Text(
         text = text.title,
         modifier = Modifier
-          .padding(bottom = 6.dp)
+          .padding(bottom = if (short) 4.dp else 6.dp)
           .cascadeStep(300, 550, EaseOut),
         style = TextStyle(
           fontFamily = FrauncesDisplay,
           fontWeight = FontWeight.Bold,
-          fontSize = 22.sp,
+          fontSize = if (short) 18.sp else 22.sp,
           lineHeight = 1.15.em,
           letterSpacing = (-0.01).em,
           color = cardTitle,
@@ -266,7 +280,13 @@ internal fun CardFront(
           }
         )
       )
-      Divider(foil, Modifier.padding(top = 4.dp, bottom = 10.dp).cascadeStep(480, 500))
+      Divider(
+        foil,
+        Modifier
+          .padding(top = if (short) 2.dp else 4.dp, bottom = if (short) 6.dp else 10.dp)
+          .cascadeStep(480, 500),
+        heartSize = if (short) 12.dp else 16.dp
+      )
       Text(
         text = text.description,
         modifier = Modifier
@@ -275,8 +295,12 @@ internal fun CardFront(
         style = TextStyle(
           fontFamily = FrauncesText,
           fontStyle = FontStyle.Italic,
-          fontSize = 16.sp,
-          lineHeight = 1.5.em,
+          fontSize = if (tiny) 14.sp else 16.sp,
+          lineHeight = when (tier) {
+            HeightClass.REGULAR -> 1.5.em
+            HeightClass.SHORT -> 1.4.em
+            HeightClass.TINY -> 1.35.em
+          },
           color = cardText,
           textAlign = TextAlign.Center,
           lineBreak = LineBreak.Paragraph
@@ -285,7 +309,7 @@ internal fun CardFront(
       Text(
         text = "·  ·  ·",
         modifier = Modifier
-          .padding(top = 10.dp)
+          .padding(top = if (short) 6.dp else 10.dp)
           .cascadeStep(750, 500),
         style = TextStyle(
           fontFamily = Inter,
@@ -482,13 +506,19 @@ internal fun CardBack(
 }
 
 @Composable
-private fun PileLabel(text: String, foil: Boolean, modifier: Modifier, mini: Boolean = false) {
+private fun PileLabel(
+  text: String,
+  foil: Boolean,
+  modifier: Modifier,
+  mini: Boolean = false,
+  letterSpacing: TextUnit = 0.32.em
+) {
   val dotGap = if (mini) 4.dp else 6.dp
   val style = TextStyle(
     fontFamily = Inter,
     fontWeight = if (foil) FontWeight.ExtraBold else FontWeight.Bold,
     fontSize = 12.sp,
-    letterSpacing = if (mini) 0.06.em else 0.32.em,
+    letterSpacing = if (mini) 0.06.em else letterSpacing,
     color = gold,
     shadow = Shadow(gold.a(if (foil) 0.5f else 0.4f), blurRadius = 10f)
   )
@@ -506,7 +536,8 @@ private fun CardArt(
   foil: Boolean,
   hearts: State<Float>,
   modifier: Modifier,
-  mini: Boolean = false
+  mini: Boolean = false,
+  emojiSize: Dp = 88.dp
 ) {
   val tint = pileGradient(pile)[0]
   val artShape = if (mini) MiniArtShape else ArtShape
@@ -569,14 +600,14 @@ private fun CardArt(
       // small emoji goes without.
       EmojiImage(slug = slug, modifier = Modifier.size(36.dp))
     } else {
-      ShadowedEmoji(slug, shadowAlpha = 0.5f)
+      ShadowedEmoji(slug, shadowAlpha = 0.5f, size = emojiSize)
     }
   }
 }
 
 /** The emoji at the web's `--icon-xl` size, with its soft drop shadow. */
 @Composable
-private fun BoxScope.ShadowedEmoji(slug: String, shadowAlpha: Float) {
+private fun BoxScope.ShadowedEmoji(slug: String, shadowAlpha: Float, size: Dp = 88.dp) {
   // Blur needs RenderEffect (Android 12); older phones get the emoji alone.
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
     EmojiImage(
@@ -584,15 +615,14 @@ private fun BoxScope.ShadowedEmoji(slug: String, shadowAlpha: Float) {
       modifier = Modifier
         .align(Alignment.Center)
         .offset(y = 6.dp)
-        .size(EmojiSize)
+        .size(size)
         .blur(14.dp, BlurredEdgeTreatment.Unbounded),
       colorFilter = ColorFilter.tint(Color.Black.a(shadowAlpha))
     )
   }
-  EmojiImage(slug = slug, modifier = Modifier.align(Alignment.Center).size(EmojiSize))
+  EmojiImage(slug = slug, modifier = Modifier.align(Alignment.Center).size(size))
 }
 
-private val EmojiSize: Dp = 88.dp
 
 @Composable
 private fun Divider(foil: Boolean, modifier: Modifier, heartSize: Dp = 16.dp, gap: Dp = 10.dp) {
