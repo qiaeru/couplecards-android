@@ -1,49 +1,72 @@
 package com.qiaeru.couplecards.ui.common
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.qiaeru.couplecards.R
+import com.qiaeru.couplecards.ui.theme.Inter
 
+/**
+ * A secondary screen with the web's `.app-header`: the round back button,
+ * the centered title, and an empty slot of the same width on the other side
+ * so the title stays centered.
+ */
 @Composable
 internal fun TabScreen(
   title: String,
   onBack: () -> Unit,
   content: @Composable (PaddingValues) -> Unit
 ) {
-  // The app Scaffold already pads for the system bars: a second inset here
-  // would double the space above the top bar.
-  Scaffold(
-    containerColor = Color.Transparent,
-    contentWindowInsets = WindowInsets(0),
-    topBar = {
-      TopAppBar(
-        windowInsets = WindowInsets(0),
-        title = { Text(title) },
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(
-              painter = painterResource(R.drawable.ic_back),
-              contentDescription = stringResource(R.string.common_back)
-            )
-          }
-        }
+  Column(Modifier.fillMaxSize()) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 22.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+      IconCircleButton(R.drawable.ic_back, stringResource(R.string.common_back), onBack)
+      Text(
+        text = title,
+        modifier = Modifier
+          .weight(1f)
+          .semantics { heading() },
+        style = TextStyle(
+          fontFamily = Inter,
+          fontWeight = FontWeight.SemiBold,
+          fontSize = 28.sp,
+          lineHeight = 1.2.em,
+          letterSpacing = (-0.015).em,
+          color = TextColor,
+          textAlign = TextAlign.Center,
+          lineBreak = LineBreak.Heading
+        )
       )
+      Spacer(Modifier.size(44.dp))
     }
-  ) { contentPadding ->
-    Box(Modifier.fillMaxSize()) {
-      content(contentPadding)
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+      content(PaddingValues(0.dp))
     }
   }
 }

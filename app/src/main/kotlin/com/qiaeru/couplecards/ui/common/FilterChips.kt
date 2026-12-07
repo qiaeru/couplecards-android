@@ -1,15 +1,15 @@
 package com.qiaeru.couplecards.ui.common
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/** The chip row of the Collection and History toolbars: wraps, as on the web. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun <T> FilterChips(
   options: List<Pair<T, String>>,
@@ -17,16 +17,13 @@ internal fun <T> FilterChips(
   onSelect: (T) -> Unit,
   modifier: Modifier = Modifier
 ) {
-  Row(
-    modifier = modifier.horizontalScroll(rememberScrollState()),
-    horizontalArrangement = Arrangement.spacedBy(8.dp)
+  FlowRow(
+    modifier = modifier.selectableGroup(),
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp)
   ) {
     for ((value, label) in options) {
-      FilterChip(
-        selected = value == selected,
-        onClick = { onSelect(value) },
-        label = { Text(label) }
-      )
+      Chip(text = label, selected = value == selected, onClick = { onSelect(value) })
     }
   }
 }

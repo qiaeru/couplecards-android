@@ -5,7 +5,10 @@ import android.content.Context
 import android.content.Intent
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,11 +21,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,6 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -45,7 +52,17 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qiaeru.couplecards.R
 import com.qiaeru.couplecards.ui.GameViewModel
+import com.qiaeru.couplecards.ui.common.PillSwitch
+import com.qiaeru.couplecards.ui.common.SmallButton
+import com.qiaeru.couplecards.ui.common.SmallButtonStyle
+import com.qiaeru.couplecards.ui.common.SurfaceBorder
 import com.qiaeru.couplecards.ui.common.TabScreen
+import com.qiaeru.couplecards.ui.common.TextColor
+import com.qiaeru.couplecards.ui.common.TextMuted
+import com.qiaeru.couplecards.ui.common.TextSoft
+import com.qiaeru.couplecards.ui.common.rememberPressScale
+import com.qiaeru.couplecards.ui.common.tileSurface
+import com.qiaeru.couplecards.ui.theme.Inter
 
 private val SUPPORTED_LANGUAGES = listOf("fr", "en", "de", "it", "es")
 
@@ -79,9 +96,9 @@ fun SettingsScreen(
       modifier = Modifier
         .fillMaxSize()
         .padding(contentPadding)
-        .padding(16.dp)
-        .verticalScroll(rememberScrollState()),
-      verticalArrangement = Arrangement.spacedBy(12.dp)
+        .verticalScroll(rememberScrollState())
+        .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
       LanguageRow(
         label = stringResource(R.string.settings_language),
@@ -99,11 +116,17 @@ fun SettingsScreen(
       )
       ResetRow(onOpenDialog = { showResetDialog = true })
       Text(
-        text = stringResource(R.string.settings_about),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 8.dp)
+        text = stringResource(R.string.settings_about).uppercase(),
+        modifier = Modifier
+          .padding(start = 4.dp, top = 14.dp, bottom = 2.dp)
+          .semantics { heading() },
+        style = TextStyle(
+          fontFamily = Inter,
+          fontWeight = FontWeight.Bold,
+          fontSize = 12.sp,
+          letterSpacing = 0.18.em,
+          color = TextMuted
+        )
       )
       InfoRow(title = stringResource(R.string.settings_version, context.appVersionName()))
       InfoRow(
@@ -137,17 +160,19 @@ fun SettingsScreen(
 @Composable
 private fun LanguageRow(label: String, onOpenDialog: () -> Unit) {
   CardRow(onClick = onOpenDialog) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      Text(
-        text = label,
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 16.sp
-      )
-      Text(
-        text = languageLabel(currentLanguage()),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 14.sp
-      )
+    RowLabel(label)
+    // Looks like the web's `.setting-select`; the list opens in a dialog.
+    Row(
+      modifier = Modifier
+        .clip(RoundedCornerShape(12.dp))
+        .background(Color.White.copy(alpha = 0.08f))
+        .border(1.dp, SurfaceBorder, RoundedCornerShape(12.dp))
+        .padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+      Text(languageLabel(currentLanguage()), style = RowText)
+      Text("▾", style = RowText.copy(color = TextSoft, fontSize = 12.sp))
     }
   }
 }
@@ -192,46 +217,38 @@ private fun ToggleRow(label: String, enabled: Boolean, onEnabledChange: (Boolean
       role = Role.Switch
     )
   ) {
-    Text(
-      text = label,
-      color = MaterialTheme.colorScheme.onSurface,
-      fontSize = 16.sp,
-      modifier = Modifier.weight(1f)
-    )
-    Switch(checked = enabled, onCheckedChange = null)
+    RowLabel(label)
+    PillSwitch(checked = enabled)
   }
 }
 
 @Composable
 private fun ResetRow(onOpenDialog: () -> Unit) {
   CardRow(onClick = null) {
-    Text(
-      text = stringResource(R.string.settings_resetData),
-      color = MaterialTheme.colorScheme.onSurface,
-      fontSize = 16.sp,
-      modifier = Modifier.weight(1f)
+    RowLabel(stringResource(R.string.settings_resetData))
+    SmallButton(
+      text = stringResource(R.string.settings_resetData_action),
+      style = SmallButtonStyle.DANGER_OUTLINE,
+      onClick = onOpenDialog
     )
-    Button(
-      onClick = onOpenDialog,
-      colors = ButtonDefaults.buttonColors(
-        containerColor = MaterialTheme.colorScheme.error
-      )
-    ) {
-      Text(stringResource(R.string.settings_resetData_action))
-    }
   }
 }
 
 @Composable
 private fun InfoRow(title: String, onClick: (() -> Unit)? = null) {
   CardRow(onClick = onClick) {
-    Text(
-      text = title,
-      color = MaterialTheme.colorScheme.onSurface,
-      fontSize = 16.sp,
-      modifier = Modifier.weight(1f)
-    )
+    RowLabel(title)
+    if (onClick != null) {
+      Text("›", modifier = Modifier.clearAndSetSemantics {}, style = RowText.copy(color = TextSoft, fontSize = 22.sp))
+    }
   }
+}
+
+private val RowText = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = TextColor)
+
+@Composable
+private fun RowScope.RowLabel(text: String) {
+  Text(text = text, modifier = Modifier.weight(1f), style = RowText.copy(fontWeight = FontWeight.Medium))
 }
 
 @Composable
@@ -276,20 +293,31 @@ private fun LicensesDialog(onDismiss: () -> Unit) {
   )
 }
 
+/** A settings row with the parchment finish of the web's `.setting-row`. */
 @Composable
 private fun CardRow(
   onClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
   content: @Composable RowScope.() -> Unit
 ) {
+  val interaction = remember { MutableInteractionSource() }
   Row(
-    modifier = modifier
+    modifier = Modifier
       .fillMaxWidth()
-      .clip(RoundedCornerShape(16.dp))
-      .background(MaterialTheme.colorScheme.surface)
-      .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-      .padding(16.dp),
+      .scale(if (onClick != null) rememberPressScale(interaction) else 1f)
+      .tileSurface()
+      .then(modifier)
+      .then(
+        if (onClick != null) {
+          Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)
+        } else {
+          Modifier
+        }
+      )
+      .heightIn(min = 58.dp)
+      .padding(horizontal = 18.dp, vertical = 14.dp),
     verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
     content = content
   )
 }
