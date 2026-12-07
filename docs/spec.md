@@ -15,7 +15,7 @@ The web app is the reference for behavior and look. When this document and the w
 ## The deck
 
 - Source: `web:data/cards.<locale>.json`, one file per locale, each `{ version, cards: [{ id, pile, foil, emoji, title, description }] }`. 158 cards today: `home` 80 (20 foil), `outdoor` 78 (8 foil).
-- The deck is read-only in the app. `scripts/sync-cards` copies the JSON files from a pinned `couplecards` release tag into `app/src/main/assets/cards/` and records the tag. New cards reach the app when the tag is bumped.
+- The deck is read-only in the app. `scripts/sync-cards.sh` copies the JSON files from a pinned `couplecards` release tag into `app/src/main/assets/cards/` and records the tag. New cards reach the app when the tag is bumped.
 - A card's text resolves in the app's language, then English, then any available locale (same chain as `getCardText` in `web:public/js/core/sync.js`).
 - Each card has an `emoji` slug naming a Fluent UI Emoji (Color 3D) icon. A card without one uses `house` (home) or `city` (outdoor). The SVGs live in `web:public/icons/emoji/`. Android cannot render their gradients as vector drawables, so the sync script rasterizes each used slug to WebP at build-time size and ships those.
 
