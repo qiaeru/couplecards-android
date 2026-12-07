@@ -8,7 +8,7 @@ The web app is the reference for behavior and look. When this document and the w
 
 - **One device, no account.** The app opens straight on the Home screen. There is no sign-in, no user, no admin.
 - **No network.** The manifest declares no `INTERNET` permission. No analytics, no crash reporter, no Google Play Services, no Firebase. Everything the app needs ships in the APK.
-- **Free-software friendly.** Every dependency is open source and available on Maven Central or Google Maven, so the app can ship on F-Droid and IzzyOnDroid. Distribution order: GitHub Releases and IzzyOnDroid first, F-Droid next, Google Play later.
+- **Free-software friendly.** Every dependency is open source and available on Maven Central or Google Maven, so the app can ship on F-Droid and IzzyOnDroid. Distribution order: GitHub Releases (also installable and updated through Obtainium) and IzzyOnDroid first, F-Droid next, Google Play later.
 - **Five languages:** French (source of truth for wording), English (fallback), German, Italian, Spanish.
 - **Content.** Rare (foil) cards are explicitly sexual. Store listings declare it (the NSFW anti-feature on F-Droid and IzzyOnDroid, the matching content rating on Play).
 
@@ -86,3 +86,13 @@ The look is the product: the ornate card with its frame, the foil shimmer on rar
 2. **Screens.** All screens with plain styling, navigation, the five languages, accessibility.
 3. **Look and reveal.** Theme, fonts, emoji art, the ornate card, foil shimmer, the full reveal choreography, tilt and swipe, sounds, vibrations.
 4. **Release.** App icon, signing, GitHub Actions build, README, CREDITS, privacy note, fastlane metadata for F-Droid and IzzyOnDroid, first GitHub release.
+
+## Releases and updates
+
+GitHub Releases are the primary channel, and they must work with [Obtainium](https://github.com/ImranR98/Obtainium), which installs and updates apps straight from a repository's releases.
+
+- One GitHub Release per version, tagged `vX.Y.Z`, never marked as a pre-release, with exactly one universal APK attached, named `couplecards-X.Y.Z.apk`. No AAB or second APK in the assets, so Obtainium never has to ask which file to pick.
+- `versionName` equals the tag without the `v`, and `versionCode` grows with every release (`X * 10000 + Y * 100 + Z`).
+- Every release is signed with the same key. A new key would force every user to uninstall the app and lose their history and bans. The key stays off the repo and is backed up by the owner.
+- Builds are reproducible (pinned toolchain, no build timestamps in the APK), so F-Droid can publish the developer-signed APK and an install from GitHub, Obtainium, IzzyOnDroid or F-Droid updates from any of the others.
+- The README carries an "Add to Obtainium" link next to the release download.
