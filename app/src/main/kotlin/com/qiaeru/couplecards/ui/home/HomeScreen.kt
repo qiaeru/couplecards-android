@@ -241,7 +241,7 @@ private fun PileStack(
 
   // Pop the count when it changes, like `count-pop`.
   val pop = remember { Animatable(1f) }
-  var lastRemaining by remember { mutableStateOf(count.remaining) }
+  var lastRemaining by remember { mutableIntStateOf(count.remaining) }
   LaunchedEffect(count.remaining) {
     if (count.remaining != lastRemaining && !reduced) {
       pop.snapTo(1.18f)
