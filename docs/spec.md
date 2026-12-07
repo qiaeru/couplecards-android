@@ -43,13 +43,13 @@ Mirror of `drawRandom` and `startDraw` (`web:public/js/core/sync.js`, `web:publi
 
 ## Screens
 
-Bottom navigation: Home, History, Collection, Settings. Rules opens from Home. The Draw screen is full screen, without the bottom bar.
+Home is the root screen. The bottom navigation mirrors the web app: Rules, Collection, History, Settings. Each of those screens has a back button to Home, and the system Back gesture also returns to Home. The Draw screen is full screen, without the bottom bar.
 
 - **Home.** Two piles, "Home" and "Outdoor", each showing `remaining / total` (remaining excludes banned). A pile with 1 or 2 cards left shows "Almost empty". A pile at 0 is disabled, with a notice explaining every card is banned and a "Restore cards" button that opens Collection on the Banned filter. Tapping a pile plays a short launch animation (380 ms), then opens Draw.
 - **Draw.** The reveal choreography (see below), the card, then three actions: Ban, Draw another, Return to the pile. Swipe gestures with labels fading in as the card moves. Tilt follows the finger and the phone's orientation. Preview mode (opened from History or Collection) shows a discovered card without the reveal and with Ban or Restore instead of the draw actions.
 - **History.** Entries grouped by Today, Yesterday, This week, This month, Older. Stats line: "N draws · M banned" (plural forms). Filters: All, Home, Outdoor, Returned, Banned. Tapping an entry opens the card preview.
 - **Collection.** Grid of the whole deck. A card is discovered once it appears in history. Undiscovered tiles show "?". Counter "X / Y cards discovered" with a progress bar, scoped to the active filter. Filters: All, Home, Outdoor, Rare, Banned, Undiscovered. Search over title and description of discovered cards only. Tapping a discovered tile opens the preview.
-- **Settings.** Language (5 options), Vibrations, Sound effects, Reset my data (confirmation, erases history and bans), Rules, About (version, licenses, source code link).
+- **Settings.** Language (5 options), Vibrations, Sound effects, Reset my data (confirmation, erases history and bans), About (version, licenses, source code link).
 - **Rules.** Static text, keys `rules.*` of the web locales.
 
 ## Look and motion
