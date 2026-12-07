@@ -1,6 +1,14 @@
 package com.qiaeru.couplecards.ui.draw
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -72,6 +80,8 @@ import com.qiaeru.couplecards.ui.theme.ink
 import com.qiaeru.couplecards.ui.theme.onSurface
 import com.qiaeru.couplecards.ui.theme.pileText
 
+private const val INACTIVITY_MS = 30 * 60 * 1000L
+
 private val BanPattern = longArrayOf(20, 40, 20)
 private val ReturnPattern = longArrayOf(25)
 private val RedrawPattern = longArrayOf(15)
@@ -101,7 +111,8 @@ private fun Color.compositeOver(background: Color): Color {
 fun DrawScreen(
   pile: Pile,
   viewModel: GameViewModel,
-  onExit: () -> Unit
+  onExit: () -> Unit,
+  onInactive: () -> Unit
 ) {
   val currentCard by viewModel.currentCard.collectAsStateWithLifecycle()
   val context = LocalContext.current
@@ -117,6 +128,18 @@ fun DrawScreen(
   DisposableEffect(view) {
     view.keepScreenOn = true
     onDispose { view.keepScreenOn = false }
+  }
+
+  // Back to Home after 30 minutes without a touch, as on the web. The count
+  // only runs while the app is in the foreground, and restarts on return.
+  var lastTouch by remember { mutableLongStateOf(0L) }
+  val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+  val foreground = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+  LaunchedEffect(lastTouch, foreground) {
+    if (foreground) {
+      delay(INACTIVITY_MS)
+      onInactive()
+    }
   }
 
   // A process death can restore this screen without a card to show.
@@ -159,6 +182,16 @@ fun DrawScreen(
     modifier = Modifier
       .fillMaxSize()
       .background(DrawBackdrop)
+      // Watches every touch without consuming it, so the card keeps its gestures.
+      .pointerInput(Unit) {
+        awaitPointerEventScope {
+          while (true) {
+            awaitPointerEvent(PointerEventPass.Initial)
+            val now = SystemClock.uptimeMillis()
+            if (now - lastTouch > 500) lastTouch = now
+          }
+        }
+      }
       .windowInsetsPadding(WindowInsets.safeDrawing)
   ) {
     Logo(

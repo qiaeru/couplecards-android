@@ -61,6 +61,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
   val emptyPileMessage = stringResource(R.string.draw_toast_empty)
   val resetDataMessage = stringResource(R.string.settings_resetData_toast)
 
+  val inactivityMessage = stringResource(R.string.draw_inactivity)
 
   // As on the web: a plain toast leaves after 1.8 s, one with an action stays
   // until the user taps it or closes it. A new toast replaces the one on
@@ -165,7 +166,12 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
             DrawScreen(
               pile = key.pile,
               viewModel = viewModel,
-              onExit = { backStack.removeLastOrNull() }
+              onExit = { backStack.removeLastOrNull() },
+              onInactive = {
+                viewModel.clearCurrentCard()
+                popToHome()
+                showToast(inactivityMessage)
+              }
             )
           }
           entry<Rules> {
