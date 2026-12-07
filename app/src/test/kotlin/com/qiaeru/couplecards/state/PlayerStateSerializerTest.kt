@@ -1,0 +1,44 @@
+package com.qiaeru.couplecards.state
+
+import androidx.datastore.core.CorruptionException
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+
+class PlayerStateSerializerTest {
+
+  @Test
+  fun roundTrip() = runTest {
+    val state = PlayerState(
+      bans = mapOf("card-a" to 1_700_000_000_000L),
+      history = listOf(HistoryEntry("id-1", "card-a", HistoryAction.BANNED, 1_700_000_000_000L)),
+      settings = Settings(vibrations = false, sounds = true)
+    )
+
+    val output = ByteArrayOutputStream()
+    PlayerStateSerializer.writeTo(state, output)
+
+    val restored = PlayerStateSerializer.readFrom(ByteArrayInputStream(output.toByteArray()))
+    assertEquals(state, restored)
+  }
+
+  @Test
+  fun defaultValueIsAnEmptyState() {
+    assertEquals(PlayerState(), PlayerStateSerializer.defaultValue)
+  }
+
+  @Test
+  fun corruptedInputThrowsCorruptionException() = runTest {
+    try {
+      PlayerStateSerializer.readFrom(ByteArrayInputStream("not json".toByteArray()))
+      fail("Expected a CorruptionException")
+    } catch (e: CorruptionException) {
+      assertTrue(e.cause is SerializationException)
+    }
+  }
+}
