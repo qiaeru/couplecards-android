@@ -145,6 +145,24 @@ class GameViewModel(
     mutableCollectionFilter.value = filter
   }
 
+  fun setVibrations(enabled: Boolean) {
+    viewModelScope.launch {
+      repository.setVibrations(enabled)
+    }
+  }
+
+  fun setSounds(enabled: Boolean) {
+    viewModelScope.launch {
+      repository.setSounds(enabled)
+    }
+  }
+
+  fun resetData() {
+    viewModelScope.launch {
+      repository.resetData()
+    }
+  }
+
   // Preview ban and restore never write a history entry, like the web app.
   fun banCard(cardId: String) {
     viewModelScope.launch {

@@ -31,11 +31,12 @@ import com.qiaeru.couplecards.R
 import com.qiaeru.couplecards.ui.GameViewModel
 import com.qiaeru.couplecards.ui.UndoEvent
 import com.qiaeru.couplecards.ui.collection.CollectionScreen
-import com.qiaeru.couplecards.ui.common.TabScreen
 import com.qiaeru.couplecards.ui.draw.DrawScreen
 import com.qiaeru.couplecards.ui.history.HistoryScreen
 import com.qiaeru.couplecards.ui.home.HomeScreen
 import com.qiaeru.couplecards.ui.preview.PreviewScreen
+import com.qiaeru.couplecards.ui.rules.RulesScreen
+import com.qiaeru.couplecards.ui.settings.SettingsScreen
 import com.qiaeru.couplecards.ui.theme.backgroundBottom
 import com.qiaeru.couplecards.ui.theme.backgroundTop
 import kotlinx.coroutines.launch
@@ -51,6 +52,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
   val bannedMessage = stringResource(R.string.draw_toast_banned)
   val undoActionLabel = stringResource(R.string.common_undo)
   val emptyPileMessage = stringResource(R.string.draw_toast_empty)
+  val resetDataMessage = stringResource(R.string.settings_resetData_toast)
 
   // Collected here rather than in the Draw screen so the snackbar outlives it.
   LaunchedEffect(viewModel, returnedMessage, bannedMessage, undoActionLabel) {
@@ -166,10 +168,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
             )
           }
           entry<Rules> {
-            TabScreen(
-              title = stringResource(R.string.rules_title),
-              onBack = { popToHome() }
-            ) { }
+            RulesScreen(onBack = { popToHome() })
           }
           entry<Collection> { key ->
             CollectionScreen(
@@ -197,10 +196,14 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
             )
           }
           entry<Settings> {
-            TabScreen(
-              title = stringResource(R.string.settings_title),
-              onBack = { popToHome() }
-            ) { }
+            SettingsScreen(
+              viewModel = viewModel,
+              onBack = { popToHome() },
+              onResetData = {
+                viewModel.resetData()
+                showSnackbar(resetDataMessage)
+              }
+            )
           }
         }
       )

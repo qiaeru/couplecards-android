@@ -2,16 +2,18 @@ package com.qiaeru.couplecards
 
 import android.os.Bundle
 import android.graphics.Color
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qiaeru.couplecards.ui.GameViewModel
 import com.qiaeru.couplecards.ui.navigation.CouplecardsNavHost
 import com.qiaeru.couplecards.ui.theme.CouplecardsTheme
 
-class MainActivity : ComponentActivity() {
+// AppCompatActivity applies the stored per-app language on Android 8 to 12;
+// Android 13+ uses the system per-app language setting.
+class MainActivity : AppCompatActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 

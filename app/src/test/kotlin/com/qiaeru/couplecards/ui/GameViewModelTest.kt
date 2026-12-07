@@ -166,6 +166,39 @@ class GameViewModelTest {
     assertTrue(state.history.isEmpty())
   }
 
+  @Test
+  fun setVibrationsUpdatesTheSettings() = runTest {
+    val viewModel = viewModel()
+
+    viewModel.setVibrations(false)
+
+    assertFalse(repository.state.first().settings.vibrations)
+  }
+
+  @Test
+  fun setSoundsUpdatesTheSettings() = runTest {
+    val viewModel = viewModel()
+
+    viewModel.setSounds(false)
+
+    assertFalse(repository.state.first().settings.sounds)
+  }
+
+  @Test
+  fun resetDataClearsBansAndHistoryButKeepsSettings() = runTest {
+    val viewModel = viewModel()
+    repository.ban("home-a")
+    repository.addHistory("home-a", HistoryAction.BANNED)
+    viewModel.setVibrations(false)
+
+    viewModel.resetData()
+
+    val state = repository.state.first()
+    assertTrue(state.bans.isEmpty())
+    assertTrue(state.history.isEmpty())
+    assertFalse(state.settings.vibrations)
+  }
+
   private fun viewModel(
     deck: List<Card> = this.deck,
     random: Random = Random(42)

@@ -39,6 +39,12 @@ android {
       excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
   }
+
+  // Generates locale_config.xml so the system per-app language settings list
+  // every locale the app ships.
+  androidResources {
+    generateLocaleConfig = true
+  }
 }
 
 kotlin {
@@ -50,6 +56,7 @@ dependencies {
   implementation(composeBom)
   androidTestImplementation(composeBom)
 
+  implementation(libs.androidx.appcompat)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore)
   implementation(libs.kotlinx.serialization.json)
