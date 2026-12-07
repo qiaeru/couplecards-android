@@ -20,4 +20,7 @@ data class Collection(val filter: String? = null) : NavKey
 data object History : NavKey
 
 @Serializable
+data class Preview(val cardId: String) : NavKey
+
+@Serializable
 data object Settings : NavKey

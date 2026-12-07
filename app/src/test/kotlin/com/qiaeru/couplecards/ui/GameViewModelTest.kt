@@ -143,6 +143,29 @@ class GameViewModelTest {
     }
   }
 
+  @Test
+  fun banCardBansWithoutWritingHistory() = runTest {
+    val viewModel = viewModel()
+
+    viewModel.banCard("home-a")
+
+    val state = repository.state.first()
+    assertTrue("home-a" in state.bans)
+    assertTrue(state.history.isEmpty())
+  }
+
+  @Test
+  fun unbanCardRestoresWithoutWritingHistory() = runTest {
+    val viewModel = viewModel()
+    viewModel.banCard("home-a")
+
+    viewModel.unbanCard("home-a")
+
+    val state = repository.state.first()
+    assertTrue(state.bans.isEmpty())
+    assertTrue(state.history.isEmpty())
+  }
+
   private fun viewModel(
     deck: List<Card> = this.deck,
     random: Random = Random(42)

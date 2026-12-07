@@ -13,6 +13,8 @@ import com.qiaeru.couplecards.draw.recentCardIds
 import com.qiaeru.couplecards.state.HistoryAction
 import com.qiaeru.couplecards.state.PlayerState
 import com.qiaeru.couplecards.state.PlayerStateRepository
+import com.qiaeru.couplecards.ui.collection.CollectionFilter
+import com.qiaeru.couplecards.ui.history.HistoryFilter
 import kotlin.random.Random
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +55,13 @@ class GameViewModel(
 
   private val mutableCurrentCard = MutableStateFlow<Card?>(null)
   val currentCard: StateFlow<Card?> = mutableCurrentCard
+
+  // Kept here so the filters survive leaving a tab and coming back.
+  private val mutableHistoryFilter = MutableStateFlow(HistoryFilter.ALL)
+  val historyFilter: StateFlow<HistoryFilter> = mutableHistoryFilter
+
+  private val mutableCollectionFilter = MutableStateFlow(CollectionFilter.ALL)
+  val collectionFilter: StateFlow<CollectionFilter> = mutableCollectionFilter
 
   val undoEvents: Flow<UndoEvent> = undoChannel.receiveAsFlow()
 
@@ -126,6 +135,27 @@ class GameViewModel(
 
   fun clearCurrentCard() {
     mutableCurrentCard.value = null
+  }
+
+  fun setHistoryFilter(filter: HistoryFilter) {
+    mutableHistoryFilter.value = filter
+  }
+
+  fun setCollectionFilter(filter: CollectionFilter) {
+    mutableCollectionFilter.value = filter
+  }
+
+  // Preview ban and restore never write a history entry, like the web app.
+  fun banCard(cardId: String) {
+    viewModelScope.launch {
+      repository.ban(cardId)
+    }
+  }
+
+  fun unbanCard(cardId: String) {
+    viewModelScope.launch {
+      repository.unban(cardId)
+    }
   }
 
   class Factory(private val container: AppContainer) : ViewModelProvider.Factory {

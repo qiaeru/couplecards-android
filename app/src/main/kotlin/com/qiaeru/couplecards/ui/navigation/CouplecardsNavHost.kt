@@ -2,7 +2,6 @@ package com.qiaeru.couplecards.ui.navigation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -15,7 +14,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -32,8 +30,12 @@ import androidx.navigation3.ui.NavDisplay
 import com.qiaeru.couplecards.R
 import com.qiaeru.couplecards.ui.GameViewModel
 import com.qiaeru.couplecards.ui.UndoEvent
+import com.qiaeru.couplecards.ui.collection.CollectionScreen
+import com.qiaeru.couplecards.ui.common.TabScreen
 import com.qiaeru.couplecards.ui.draw.DrawScreen
+import com.qiaeru.couplecards.ui.history.HistoryScreen
 import com.qiaeru.couplecards.ui.home.HomeScreen
+import com.qiaeru.couplecards.ui.preview.PreviewScreen
 import com.qiaeru.couplecards.ui.theme.backgroundBottom
 import com.qiaeru.couplecards.ui.theme.backgroundTop
 import kotlinx.coroutines.launch
@@ -57,17 +59,24 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
         is UndoEvent.Returned -> returnedMessage
         is UndoEvent.Banned -> bannedMessage
       }
-      val result = snackbarHostState.showSnackbar(
-        message = message,
-        actionLabel = undoActionLabel
-      )
-      if (result == SnackbarResult.ActionPerformed) {
-        viewModel.undo(event)
+      // A new message replaces the one on screen instead of queuing behind it,
+      // so a quick run of draws never leaves a backlog of stale undo offers.
+      snackbarHostState.currentSnackbarData?.dismiss()
+      launch {
+        val result = snackbarHostState.showSnackbar(
+          message = message,
+          actionLabel = undoActionLabel
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+          viewModel.undo(event)
+        }
       }
     }
   }
 
+  // Leaving a screen dismisses its message, like the web app does on navigation.
   fun switchTab(key: NavKey) {
+    snackbarHostState.currentSnackbarData?.dismiss()
     backStack.clear()
     backStack.add(Home)
     backStack.add(key)
@@ -76,6 +85,19 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
   fun popToHome() {
     while (backStack.lastOrNull() != null && backStack.last() != Home) {
       backStack.removeLastOrNull()
+    }
+  }
+
+  fun showSnackbar(message: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
+    snackbarHostState.currentSnackbarData?.dismiss()
+    scope.launch {
+      val result = snackbarHostState.showSnackbar(
+        message = message,
+        actionLabel = actionLabel
+      )
+      if (result == SnackbarResult.ActionPerformed) {
+        onAction()
+      }
     }
   }
 
@@ -89,8 +111,8 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
       contentColor = MaterialTheme.colorScheme.onSurface,
       snackbarHost = { SnackbarHost(snackbarHostState) },
       bottomBar = {
-        if (backStack.lastOrNull() !is Draw) {
-          val current = backStack.lastOrNull()
+        val current = backStack.lastOrNull()
+        if (current !is Draw && current !is Preview) {
           NavigationBar {
             NavigationBarItem(
               selected = current is Rules,
@@ -128,13 +150,12 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
           entry<Home> {
             HomeScreen(
               viewModel = viewModel,
-              onOpenDraw = { pile -> backStack.add(Draw(pile)) },
+              onOpenDraw = { pile ->
+                snackbarHostState.currentSnackbarData?.dismiss()
+                backStack.add(Draw(pile))
+              },
               onOpenBannedCollection = { backStack.add(Collection(filter = "banned")) },
-              onEmptyPile = {
-                scope.launch {
-                  snackbarHostState.showSnackbar(emptyPileMessage)
-                }
-              }
+              onEmptyPile = { showSnackbar(emptyPileMessage) }
             )
           }
           entry<Draw> { key ->
@@ -145,58 +166,44 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
             )
           }
           entry<Rules> {
-            PlaceholderScreen(
+            TabScreen(
               title = stringResource(R.string.rules_title),
               onBack = { popToHome() }
-            )
+            ) { }
           }
-          entry<Collection> { _ ->
-            // The filter argument is unused until the Collection screen lands.
-            PlaceholderScreen(
-              title = stringResource(R.string.collection_title),
+          entry<Collection> { key ->
+            CollectionScreen(
+              initialFilter = key.filter,
+              viewModel = viewModel,
+              onOpenPreview = { cardId -> backStack.add(Preview(cardId)) },
               onBack = { popToHome() }
             )
           }
           entry<History> {
-            PlaceholderScreen(
-              title = stringResource(R.string.history_title),
+            HistoryScreen(
+              viewModel = viewModel,
+              onOpenPreview = { cardId -> backStack.add(Preview(cardId)) },
               onBack = { popToHome() }
+            )
+          }
+          entry<Preview> { key ->
+            PreviewScreen(
+              cardId = key.cardId,
+              viewModel = viewModel,
+              onExit = { backStack.removeLastOrNull() },
+              showSnackbar = { message, actionLabel, onAction ->
+                showSnackbar(message, actionLabel, onAction)
+              }
             )
           }
           entry<Settings> {
-            PlaceholderScreen(
+            TabScreen(
               title = stringResource(R.string.settings_title),
               onBack = { popToHome() }
-            )
+            ) { }
           }
         }
       )
     }
-  }
-}
-
-@Composable
-private fun PlaceholderScreen(title: String, onBack: () -> Unit) {
-  // The app Scaffold already pads for the system bars: a second inset here
-  // would double the space above the top bar.
-  Scaffold(
-    containerColor = Color.Transparent,
-    contentWindowInsets = WindowInsets(0),
-    topBar = {
-      TopAppBar(
-        windowInsets = WindowInsets(0),
-        title = { Text(title) },
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(
-              painter = painterResource(R.drawable.ic_back),
-              contentDescription = stringResource(R.string.common_back)
-            )
-          }
-        }
-      )
-    }
-  ) { contentPadding ->
-    Box(Modifier.fillMaxSize().padding(contentPadding))
   }
 }
