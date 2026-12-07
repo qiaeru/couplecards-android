@@ -32,3 +32,33 @@ EOF
   mv "$tmp" "$OUT_DIR/cards.${locale}.json"
   echo "Synced cards.${locale}.json from tag ${TAG}"
 done
+
+# Card art: rasterize the Fluent UI Emoji SVGs the deck uses (plus the pile
+# defaults) to WebP, since Android vector drawables cannot render their
+# gradients. Needs ImageMagick built with librsvg.
+EMOJI_DIR="$REPO_ROOT/app/src/main/assets/emoji"
+EMOJI_SIZE=256
+mkdir -p "$EMOJI_DIR"
+slugs="$(python3 - "$OUT_DIR" <<'PY'
+import json
+import pathlib
+import sys
+
+slugs = {"house", "city"}
+for path in pathlib.Path(sys.argv[1]).glob("cards.*.json"):
+    for card in json.loads(path.read_text(encoding="utf-8"))["cards"]:
+        if card.get("emoji"):
+            slugs.add(card["emoji"])
+print("\n".join(sorted(slugs)))
+PY
+)"
+rm -f "$EMOJI_DIR"/*.webp
+for slug in $slugs; do
+  svg="$(mktemp --suffix=.svg)"
+  trap 'rm -f "$svg"' EXIT
+  curl -fsSL "https://raw.githubusercontent.com/qiaeru/couplecards/${TAG}/public/icons/emoji/${slug}.svg" -o "$svg"
+  magick -background none -density 1200 "$svg" -resize "${EMOJI_SIZE}x${EMOJI_SIZE}" \
+    -define webp:alpha-quality=100 -quality 90 "$EMOJI_DIR/${slug}.webp"
+  rm -f "$svg"
+done
+echo "Rasterized $(echo "$slugs" | wc -l) emoji to ${EMOJI_SIZE} px WebP"
