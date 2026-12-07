@@ -44,7 +44,15 @@ import json
 import pathlib
 import sys
 
-slugs = {"house", "city"}
+# The pile crests, plus the floating background of the home screen (the
+# SLUGS list of public/js/ui/floating-bg.js).
+slugs = {
+    "house", "city",
+    "red-heart", "growing-heart", "sparkling-heart", "two-hearts", "heart-arrow",
+    "heart-ribbon", "kiss-mark", "couple-with-heart", "love-letter",
+    "bottle-with-popping-cork", "cocktail-glass", "popcorn", "shortcake", "guitar",
+    "musical-notes", "soccer-ball", "hiking-boot", "crystal-ball", "game-die",
+}
 for path in pathlib.Path(sys.argv[1]).glob("cards.*.json"):
     for card in json.loads(path.read_text(encoding="utf-8"))["cards"]:
         if card.get("emoji"):

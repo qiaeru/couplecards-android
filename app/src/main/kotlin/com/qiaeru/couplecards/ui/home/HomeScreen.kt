@@ -1,43 +1,109 @@
 package com.qiaeru.couplecards.ui.home
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qiaeru.couplecards.R
 import com.qiaeru.couplecards.deck.Pile
 import com.qiaeru.couplecards.draw.PileCount
 import com.qiaeru.couplecards.ui.GameViewModel
+import com.qiaeru.couplecards.ui.card.EmojiImage
+import com.qiaeru.couplecards.ui.card.cssLinearGradient
+import com.qiaeru.couplecards.ui.card.cssRadialGradient
+import com.qiaeru.couplecards.ui.card.grainBrush
+import com.qiaeru.couplecards.ui.common.Logo
 import com.qiaeru.couplecards.ui.feedback.Haptics
+import com.qiaeru.couplecards.ui.feedback.rememberReducedMotion
 import com.qiaeru.couplecards.ui.pileLabel
+import com.qiaeru.couplecards.ui.theme.Inter
+import com.qiaeru.couplecards.ui.theme.gold
+import com.qiaeru.couplecards.ui.theme.goldPale
+import com.qiaeru.couplecards.ui.theme.ink
 import com.qiaeru.couplecards.ui.theme.pileGradient
-import com.qiaeru.couplecards.ui.theme.pileText
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val PileTapPattern = longArrayOf(20)
+private const val LAUNCH_MS = 450
+private const val LAUNCH_NAVIGATE_MS = 380L
+
+private val EaseInOut = CubicBezierEasing(0.4f, 0f, 0.3f, 1f)
+private val CssEaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
+private val StackShape = RoundedCornerShape(26.dp)
+
+private val Warning = Color(0xFFFFB050)
+private val WarningText = Color(0xFFFFD089)
+private val WarningPill = Warning.copy(alpha = 0.22f).compositeOver(ink)
+
+private fun Color.compositeOver(background: Color): Color = Color(
+  red = red * alpha + background.red * (1 - alpha),
+  green = green * alpha + background.green * (1 - alpha),
+  blue = blue * alpha + background.blue * (1 - alpha)
+)
 
 @Composable
 fun HomeScreen(
@@ -47,121 +113,373 @@ fun HomeScreen(
   onEmptyPile: () -> Unit
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  if (!uiState.loaded) {
-    // Nothing but the background until the deck is ready.
-    return
-  }
   val context = LocalContext.current
-  val vibrationsEnabled = uiState.playerState.settings.vibrations
-  val counts = uiState.pileCounts
+  val scope = rememberCoroutineScope()
+  var launching by remember { mutableStateOf<Pile?>(null) }
 
-  fun tapPile(pile: Pile) {
-    if (vibrationsEnabled) {
-      Haptics.vibrate(context, PileTapPattern)
-    }
-    if (viewModel.startDraw(pile)) {
-      onOpenDraw(pile)
-    } else {
-      onEmptyPile()
-    }
-  }
-
-  Column(
-    modifier = Modifier
-      .fillMaxSize()
-      .padding(24.dp),
-    verticalArrangement = Arrangement.spacedBy(16.dp)
-  ) {
-    for (pile in Pile.entries) {
-      val count = counts.getValue(pile)
-      PileButton(
-        pile = pile,
-        count = count,
-        modifier = Modifier
-          .fillMaxWidth()
-          .weight(1f),
-        onClick = { tapPile(pile) }
+  Box(Modifier.fillMaxSize()) {
+    FloatingSides()
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(horizontal = 16.dp),
+      horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+      Logo(
+        modifier = Modifier.padding(top = 24.dp, bottom = 22.dp),
+        glow = true
       )
-    }
-    for (pile in Pile.entries) {
-      if (counts.getValue(pile).isEmpty) {
-        EmptyPileNotice(
-          label = pileLabel(pile),
-          onRestore = onOpenBannedCollection
-        )
+      // Nothing but the logo until the deck is ready.
+      if (!uiState.loaded) return@Column
+      val counts = uiState.pileCounts
+      val emptyPiles = Pile.entries.filter { counts.getValue(it).isEmpty }
+
+      fun tapPile(pile: Pile) {
+        if (launching != null) return
+        if (uiState.playerState.settings.vibrations) Haptics.vibrate(context, PileTapPattern)
+        if (!viewModel.startDraw(pile)) {
+          onEmptyPile()
+          return
+        }
+        launching = pile
+        scope.launch {
+          delay(LAUNCH_NAVIGATE_MS)
+          onOpenDraw(pile)
+          launching = null
+        }
+      }
+
+      Box(
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxWidth(),
+        contentAlignment = Alignment.Center
+      ) {
+        val pileModifier = Modifier.aspectRatio(3f / 4f)
+        if (emptyPiles.isEmpty()) {
+          Column(
+            modifier = Modifier.widthIn(max = 186.dp).fillMaxWidth().padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
+          ) {
+            for (pile in Pile.entries) {
+              PileStack(pile, counts.getValue(pile), launching == pile, pileModifier.fillMaxWidth()) {
+                tapPile(pile)
+              }
+            }
+          }
+        } else {
+          // A notice needs room under the piles: they move side by side.
+          Column(
+            modifier = Modifier.widthIn(max = 340.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+          ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+              for (pile in Pile.entries) {
+                PileStack(pile, counts.getValue(pile), launching == pile, pileModifier.weight(1f)) {
+                  tapPile(pile)
+                }
+              }
+            }
+            EmptyPileNotice(emptyPiles.map { pileLabel(it) }, onOpenBannedCollection)
+          }
+        }
       }
     }
   }
 }
 
+/**
+ * A pile: two card backs fanned under the top card, which shows the pile
+ * emoji, its name and how many cards are left.
+ */
 @Composable
-private fun PileButton(
+private fun PileStack(
   pile: Pile,
   count: PileCount,
-  modifier: Modifier = Modifier,
+  launching: Boolean,
+  modifier: Modifier,
   onClick: () -> Unit
 ) {
+  val reduced = rememberReducedMotion()
   val label = pileLabel(pile)
   val lowHint = stringResource(R.string.home_pile_lowHint)
-  val baseAria = stringResource(
+  val aria = stringResource(
     when (pile) {
       Pile.HOME -> R.string.home_pile_home_aria
       Pile.OUTDOOR -> R.string.home_pile_outdoor_aria
     }
   )
-  val showsLowHint = count.isLow
-  val description = if (showsLowHint) "$baseAria, $lowHint" else baseAria
+  val interaction = remember { MutableInteractionSource() }
+  val pressed by interaction.collectIsPressedAsState()
+  val pressScale by animateFloatAsState(if (pressed && !count.isEmpty) 0.96f else 1f, tween(250), label = "press")
+
+  val launch = remember { Animatable(0f) }
+  LaunchedEffect(launching) {
+    if (launching && !reduced) {
+      launch.snapTo(0f)
+      launch.animateTo(1f, keyframes {
+        durationMillis = LAUNCH_MS
+        0f at 0 using EaseInOut
+        0.4f at (LAUNCH_MS * 0.4f).toInt() using EaseInOut
+      })
+    } else {
+      launch.snapTo(0f)
+    }
+  }
+
+  val idle = rememberInfiniteTransition(label = "stack")
+  val idle3 by idle.animateFloat(
+    initialValue = 0f,
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(tween(3_500, easing = CssEaseInOut), RepeatMode.Reverse),
+    label = "idle3"
+  )
+  // stack-idle-2 runs half a cycle behind stack-idle-3.
+  val idle2 = 1f - idle3
+
+  // Pop the count when it changes, like `count-pop`.
+  val pop = remember { Animatable(1f) }
+  var lastRemaining by remember { mutableStateOf(count.remaining) }
+  LaunchedEffect(count.remaining) {
+    if (count.remaining != lastRemaining && !reduced) {
+      pop.snapTo(1.18f)
+      pop.animateTo(1f, tween(500, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)))
+    }
+    lastRemaining = count.remaining
+  }
 
   Box(
     modifier = modifier
-      .alpha(if (count.isEmpty) 0.4f else 1f)
-      .clip(RoundedCornerShape(24.dp))
-      .background(Brush.verticalGradient(pileGradient(pile)))
-      .clickable(enabled = !count.isEmpty, onClick = onClick)
-      .semantics { contentDescription = description }
-      .padding(20.dp),
-    contentAlignment = Alignment.Center
+      .graphicsLayer {
+        // pile-launch: swells and tips, then flies up and fades.
+        val p = launch.value
+        val (s, r, ty, a) = if (p <= 0.4f) {
+          val k = p / 0.4f
+          listOf(1f + 0.1f * k, -3f * k, 0f, 1f)
+        } else {
+          val k = (p - 0.4f) / 0.6f
+          listOf(1.1f + 0.2f * k, -3f - 2f * k, -12f * k, 1f - k)
+        }
+        scaleX = s * pressScale
+        scaleY = s * pressScale
+        rotationZ = r
+        translationY = ty.dp.toPx()
+        alpha = if (count.isEmpty) 0.7f else a
+      }
+      .clickable(
+        interactionSource = interaction,
+        indication = null,
+        enabled = !count.isEmpty,
+        onClick = onClick
+      )
+      .clearAndSetSemantics {
+        role = Role.Button
+        contentDescription = buildString {
+          append(aria)
+          append(", ")
+          append("${count.remaining} / ${count.total}")
+          if (count.isLow) append(", ").append(lowHint)
+        }
+        if (count.isEmpty) disabled()
+        onClick { onClick(); true }
+      }
   ) {
-    Column(
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(4.dp)
+    val glow = launch.value
+    val dim = count.isEmpty
+    StackCard(
+      pile, back = true, glow = glow, dim = dim,
+      modifier = Modifier
+        .matchParentSize()
+        .padding(start = 6.dp, end = 18.dp, bottom = 14.dp)
+        .graphicsLayer {
+          rotationZ = -5f - (if (reduced) 0f else 1.5f * idle3)
+          translationY = if (reduced) 0f else -2.dp.toPx() * idle3
+          alpha = 0.85f
+        }
+    )
+    StackCard(
+      pile, back = true, glow = glow, dim = dim,
+      modifier = Modifier
+        .matchParentSize()
+        .padding(start = 14.dp, top = 6.dp, end = 10.dp, bottom = 8.dp)
+        .graphicsLayer {
+          rotationZ = 3f + (if (reduced) 0f else 1.5f * idle2)
+          translationY = if (reduced) 0f else -2.dp.toPx() * idle2
+          alpha = 0.92f
+        }
+    )
+    StackCard(
+      pile, back = false, glow = glow, dim = dim,
+      modifier = Modifier
+        .matchParentSize()
+        .padding(start = 8.dp, top = 12.dp, end = 4.dp)
+        .graphicsLayer { rotationZ = -1f }
     ) {
-      Text(
-        text = label,
-        color = pileText,
-        fontSize = 26.sp,
-        fontWeight = FontWeight.Bold
-      )
-      Text(
-        text = "${count.remaining} / ${count.total}",
-        color = pileText,
-        fontSize = 18.sp
-      )
-      if (showsLowHint) {
+      Column(
+        modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+      ) {
+        EmojiImage(if (pile == Pile.HOME) "house" else "city", Modifier.size(36.dp))
         Text(
-          text = lowHint,
-          color = pileText,
-          fontSize = 14.sp
+          text = label,
+          style = TextStyle(
+            fontFamily = Inter,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 18.sp,
+            letterSpacing = (-0.01).em,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            shadow = Shadow(Color.Black.copy(alpha = 0.2f), Offset(0f, 2f), 4f)
+          )
         )
+        Text(
+          text = "${count.remaining} / ${count.total}",
+          modifier = Modifier
+            .graphicsLayer {
+              scaleX = pop.value
+              scaleY = pop.value
+            }
+            .clip(CircleShape)
+            .background(if (count.isLow) WarningPill else Color.Black.copy(alpha = 0.28f))
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+          style = TextStyle(
+            fontFamily = Inter,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
+            color = if (count.isLow) WarningText else Color.White
+          )
+        )
+        if (count.isLow) {
+          Text(
+            text = lowHint.uppercase(),
+            modifier = Modifier
+              .clip(CircleShape)
+              .background(WarningPill)
+              .padding(horizontal = 10.dp, vertical = 3.dp),
+            style = TextStyle(
+              fontFamily = Inter,
+              fontWeight = FontWeight.Bold,
+              fontSize = 12.sp,
+              letterSpacing = 0.08.em,
+              color = WarningText,
+              textAlign = TextAlign.Center
+            )
+          )
+        }
       }
     }
   }
 }
 
+/**
+ * One card of a pile, tinted like the pile's card back. The backs show the
+ * logo mark and a gold dashed liner, the top card a white one.
+ */
 @Composable
-private fun EmptyPileNotice(label: String, onRestore: () -> Unit) {
-  Column(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalAlignment = Alignment.CenterHorizontally
+private fun StackCard(
+  pile: Pile,
+  back: Boolean,
+  glow: Float,
+  dim: Boolean,
+  modifier: Modifier,
+  content: @Composable BoxScope.() -> Unit = {}
+) {
+  val gradient = pileGradient(pile)
+  val (washStart, washEnd, crestGlow) = when (pile) {
+    Pile.HOME -> Triple(0.48f, 0.55f, 0.18f)
+    Pile.OUTDOOR -> Triple(0.52f, 0.58f, 0.14f)
+  }
+  Box(
+    modifier = modifier
+      .dropShadow(StackShape) {
+        radius = 40.dp.toPx()
+        offset = Offset(0f, 18.dp.toPx())
+        color = Color.Black.copy(alpha = 0.55f)
+      }
+      .dropShadow(StackShape) {
+        radius = 34.dp.toPx()
+        color = gold.copy(alpha = 0.55f)
+        alpha = glow
+      }
+      .clip(StackShape)
+      .drawWithCache {
+        val grain = grainBrush()
+        onDrawBehind {
+          drawRect(cssLinearGradient(145f, size, 0f to gradient[0], 1f to gradient[1]))
+          drawRect(cssLinearGradient(145f, size, 0f to ink.copy(alpha = washStart), 1f to ink.copy(alpha = washEnd)))
+          drawRect(cssRadialGradient(Offset(0.5f, 0.45f), size, gold.copy(alpha = crestGlow), 0.65f))
+          drawRect(cssRadialGradient(Offset(0.28f, 0.18f), size, goldPale.copy(alpha = 0.22f), 0.55f))
+          drawRect(grain, alpha = 0.6f)
+          if (dim) drawRect(Color.Black.copy(alpha = 0.45f))
+        }
+      }
+      .border(1.dp, Color.White.copy(alpha = 0.08f), StackShape)
+      .border(1.5.dp, goldPale.copy(alpha = 0.6f * glow), StackShape)
+      .drawBehind {
+        val inset = 10.dp.toPx()
+        val stroke = if (back) 2.dp.toPx() else 1.5.dp.toPx()
+        drawRoundRect(
+          color = if (back) gold.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.35f),
+          topLeft = Offset(inset, inset),
+          size = Size(size.width - 2 * inset, size.height - 2 * inset),
+          cornerRadius = CornerRadius(16.dp.toPx()),
+          style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+        )
+      }
   ) {
-    Text(
-      text = stringResource(R.string.home_pile_empty_allBanned, label),
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-      fontSize = 14.sp
-    )
-    TextButton(onClick = onRestore) {
-      Text(stringResource(R.string.home_pile_empty_restore))
+    if (back) {
+      Image(
+        painter = painterResource(R.drawable.ic_logo),
+        contentDescription = null,
+        modifier = Modifier
+          .align(Alignment.Center)
+          .size(48.dp)
+          .graphicsLayer { alpha = 0.55f }
+      )
     }
+    content()
+  }
+}
+
+@Composable
+private fun EmptyPileNotice(labels: List<String>, onRestore: () -> Unit) {
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clip(RoundedCornerShape(16.dp))
+      .background(Warning.copy(alpha = 0.10f))
+      .border(1.dp, Warning.copy(alpha = 0.30f), RoundedCornerShape(16.dp))
+      .padding(horizontal = 18.dp, vertical = 16.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(12.dp)
+  ) {
+    for (label in labels) {
+      Text(
+        text = stringResource(R.string.home_pile_empty_allBanned, label),
+        style = TextStyle(
+          fontFamily = Inter,
+          fontSize = 14.sp,
+          lineHeight = 1.5.em,
+          color = WarningText,
+          textAlign = TextAlign.Center
+        )
+      )
+    }
+    Text(
+      text = stringResource(R.string.home_pile_empty_restore),
+      modifier = Modifier
+        .clip(CircleShape)
+        .border(1.dp, WarningText.copy(alpha = 0.6f), CircleShape)
+        .clickable(onClick = onRestore)
+        .padding(horizontal = 16.dp, vertical = 10.dp),
+      style = TextStyle(
+        fontFamily = Inter,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        color = WarningText
+      )
+    )
   }
 }

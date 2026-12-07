@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -33,14 +31,13 @@ import com.qiaeru.couplecards.R
 import com.qiaeru.couplecards.ui.GameViewModel
 import com.qiaeru.couplecards.ui.UndoEvent
 import com.qiaeru.couplecards.ui.collection.CollectionScreen
+import com.qiaeru.couplecards.ui.common.AppBackground
 import com.qiaeru.couplecards.ui.draw.DrawScreen
 import com.qiaeru.couplecards.ui.history.HistoryScreen
 import com.qiaeru.couplecards.ui.home.HomeScreen
 import com.qiaeru.couplecards.ui.preview.PreviewScreen
 import com.qiaeru.couplecards.ui.rules.RulesScreen
 import com.qiaeru.couplecards.ui.settings.SettingsScreen
-import com.qiaeru.couplecards.ui.theme.backgroundBottom
-import com.qiaeru.couplecards.ui.theme.backgroundTop
 import kotlinx.coroutines.launch
 
 @Composable
@@ -105,11 +102,8 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
     }
   }
 
-  Box(
-    modifier = Modifier
-      .fillMaxSize()
-      .background(Brush.verticalGradient(listOf(backgroundTop, backgroundBottom)))
-  ) {
+  Box(modifier = Modifier.fillMaxSize()) {
+    AppBackground()
     Scaffold(
       containerColor = Color.Transparent,
       contentColor = MaterialTheme.colorScheme.onSurface,
@@ -117,32 +111,18 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
       bottomBar = {
         val current = backStack.lastOrNull()
         if (current !is Draw && current !is Preview) {
-          NavigationBar {
-            NavigationBarItem(
-              selected = current is Rules,
-              onClick = { switchTab(Rules) },
-              icon = { Icon(painterResource(R.drawable.ic_nav_rules), null) },
-              label = { Text(stringResource(R.string.rules_title)) }
+          BottomNav(
+            listOf(
+              NavTab(stringResource(R.string.rules_title), R.drawable.ic_nav_rules, current is Rules) { switchTab(Rules) },
+              NavTab(stringResource(R.string.collection_title), R.drawable.ic_nav_collection, current is Collection) {
+                switchTab(Collection())
+              },
+              NavTab(stringResource(R.string.history_title), R.drawable.ic_nav_history, current is History) { switchTab(History) },
+              NavTab(stringResource(R.string.settings_title), R.drawable.ic_nav_settings, current is Settings) {
+                switchTab(Settings)
+              }
             )
-            NavigationBarItem(
-              selected = current is Collection,
-              onClick = { switchTab(Collection()) },
-              icon = { Icon(painterResource(R.drawable.ic_nav_collection), null) },
-              label = { Text(stringResource(R.string.collection_title)) }
-            )
-            NavigationBarItem(
-              selected = current is History,
-              onClick = { switchTab(History) },
-              icon = { Icon(painterResource(R.drawable.ic_nav_history), null) },
-              label = { Text(stringResource(R.string.history_title)) }
-            )
-            NavigationBarItem(
-              selected = current is Settings,
-              onClick = { switchTab(Settings) },
-              icon = { Icon(painterResource(R.drawable.ic_nav_settings), null) },
-              label = { Text(stringResource(R.string.settings_title)) }
-            )
-          }
+          )
         }
       }
     ) { innerPadding ->

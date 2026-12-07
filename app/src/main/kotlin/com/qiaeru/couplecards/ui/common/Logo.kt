@@ -8,6 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -22,7 +24,7 @@ import com.qiaeru.couplecards.ui.theme.primary
 
 /** The Couplecards wordmark: the pink logo mark and the name in Fraunces. Decorative. */
 @Composable
-internal fun Logo(modifier: Modifier = Modifier, fontSize: TextUnit = 36.sp) {
+internal fun Logo(modifier: Modifier = Modifier, fontSize: TextUnit = 36.sp, glow: Boolean = false) {
   Row(
     modifier = modifier.clearAndSetSemantics {},
     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -41,7 +43,9 @@ internal fun Logo(modifier: Modifier = Modifier, fontSize: TextUnit = 36.sp) {
         fontSize = fontSize,
         lineHeight = 1.em,
         letterSpacing = (-0.025).em,
-        color = primary
+        color = primary,
+        // The home title carries a soft pink glow; the draw title does not.
+        shadow = if (glow) Shadow(primary.copy(alpha = 0.3f), Offset(0f, 2f), 8f) else null
       )
     )
   }
