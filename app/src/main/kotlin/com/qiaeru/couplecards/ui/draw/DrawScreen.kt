@@ -30,7 +30,7 @@ import com.qiaeru.couplecards.deck.FALLBACK_LOCALE
 import com.qiaeru.couplecards.deck.Pile
 import com.qiaeru.couplecards.deck.textFor
 import com.qiaeru.couplecards.ui.GameViewModel
-import com.qiaeru.couplecards.ui.card.CardFace
+import com.qiaeru.couplecards.ui.card.CardFront
 import com.qiaeru.couplecards.ui.feedback.Haptics
 import com.qiaeru.couplecards.ui.pileLabel
 
@@ -84,7 +84,7 @@ fun DrawScreen(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-      CardFace(
+      CardFront(
         card = card,
         label = pileLabel(pile),
         text = text
