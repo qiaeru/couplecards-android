@@ -5,6 +5,7 @@
   <string name="common_confirm">Bestätigen</string>
   <string name="common_showAll">Alle anzeigen</string>
   <string name="common_back">Zurück</string>
+  <string name="common_dismiss">Schließen</string>
   <string name="common_dateAtTime">%1$s um %2$s</string>
   <string name="nav_main">Hauptnavigation</string>
   <string name="piles_home_label">Zuhause</string>

@@ -85,10 +85,14 @@ internal val ShadowLg = Shadow(50.dp, Color.Black.copy(alpha = 0.55f), offset = 
  * `--surface`): a faint gold light from the top edge and a white wash,
  * a hairline border and a small shadow.
  */
-internal fun Modifier.tileSurface(shape: Shape = RadiusMd, shadow: Shadow = ShadowSm): Modifier =
+internal fun Modifier.tileSurface(
+  shape: Shape = RadiusMd,
+  shadow: Shadow = ShadowSm,
+  color: Color = SurfaceTint
+): Modifier =
   dropShadow(shape, shadow)
     .clip(shape)
-    .background(SurfaceTint)
+    .background(color)
     .drawBehind {
       drawRect(
         Brush.radialGradient(

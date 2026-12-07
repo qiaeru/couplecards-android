@@ -10,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -18,7 +19,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -32,12 +38,14 @@ import com.qiaeru.couplecards.ui.GameViewModel
 import com.qiaeru.couplecards.ui.UndoEvent
 import com.qiaeru.couplecards.ui.collection.CollectionScreen
 import com.qiaeru.couplecards.ui.common.AppBackground
+import com.qiaeru.couplecards.ui.common.Toast
 import com.qiaeru.couplecards.ui.draw.DrawScreen
 import com.qiaeru.couplecards.ui.history.HistoryScreen
 import com.qiaeru.couplecards.ui.home.HomeScreen
 import com.qiaeru.couplecards.ui.preview.PreviewScreen
 import com.qiaeru.couplecards.ui.rules.RulesScreen
 import com.qiaeru.couplecards.ui.settings.SettingsScreen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -53,25 +61,41 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
   val emptyPileMessage = stringResource(R.string.draw_toast_empty)
   val resetDataMessage = stringResource(R.string.settings_resetData_toast)
 
-  // Collected here rather than in the Draw screen so the snackbar outlives it.
+
+  // As on the web: a plain toast leaves after 1.8 s, one with an action stays
+  // until the user taps it or closes it. A new toast replaces the one on
+  // screen instead of queuing behind it, so a quick run of draws never
+  // leaves a backlog of stale undo offers.
+  fun showToast(message: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
+    snackbarHostState.currentSnackbarData?.dismiss()
+    scope.launch {
+      val timer = if (actionLabel == null) {
+        launch {
+          delay(TOAST_MS)
+          snackbarHostState.currentSnackbarData?.takeIf { it.visuals.message == message }?.dismiss()
+        }
+      } else {
+        null
+      }
+      val result = snackbarHostState.showSnackbar(
+        message = message,
+        actionLabel = actionLabel,
+        withDismissAction = actionLabel != null,
+        duration = SnackbarDuration.Indefinite
+      )
+      timer?.cancel()
+      if (result == SnackbarResult.ActionPerformed) onAction()
+    }
+  }
+
+  // Collected here rather than in the Draw screen so the toast outlives it.
   LaunchedEffect(viewModel, returnedMessage, bannedMessage, undoActionLabel) {
     viewModel.undoEvents.collect { event ->
       val message = when (event) {
         is UndoEvent.Returned -> returnedMessage
         is UndoEvent.Banned -> bannedMessage
       }
-      // A new message replaces the one on screen instead of queuing behind it,
-      // so a quick run of draws never leaves a backlog of stale undo offers.
-      snackbarHostState.currentSnackbarData?.dismiss()
-      launch {
-        val result = snackbarHostState.showSnackbar(
-          message = message,
-          actionLabel = undoActionLabel
-        )
-        if (result == SnackbarResult.ActionPerformed) {
-          viewModel.undo(event)
-        }
-      }
+      showToast(message, undoActionLabel) { viewModel.undo(event) }
     }
   }
 
@@ -89,27 +113,20 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
     }
   }
 
-  fun showSnackbar(message: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
-    snackbarHostState.currentSnackbarData?.dismiss()
-    scope.launch {
-      val result = snackbarHostState.showSnackbar(
-        message = message,
-        actionLabel = actionLabel
-      )
-      if (result == SnackbarResult.ActionPerformed) {
-        onAction()
-      }
-    }
-  }
+  val current = backStack.lastOrNull()
+  // The draw and preview screens cover the bottom bar and keep their buttons
+  // at the bottom, so their toasts show at the top, under the logo.
+  val onStage = current is Draw || current is Preview
 
   Box(modifier = Modifier.fillMaxSize()) {
     AppBackground()
     Scaffold(
       containerColor = Color.Transparent,
       contentColor = MaterialTheme.colorScheme.onSurface,
-      snackbarHost = { SnackbarHost(snackbarHostState) },
+      snackbarHost = {
+        if (!onStage) SnackbarHost(snackbarHostState, Modifier.padding(bottom = 12.dp)) { Toast(it) }
+      },
       bottomBar = {
-        val current = backStack.lastOrNull()
         if (current !is Draw && current !is Preview) {
           BottomNav(
             listOf(
@@ -140,7 +157,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
                   backStack.add(Draw(pile))
                 },
                 onOpenBannedCollection = { backStack.add(Collection(filter = "banned")) },
-                onEmptyPile = { showSnackbar(emptyPileMessage) }
+                onEmptyPile = { showToast(emptyPileMessage) }
               )
             }
           }
@@ -181,7 +198,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
               viewModel = viewModel,
               onExit = { backStack.removeLastOrNull() },
               showSnackbar = { message, actionLabel, onAction ->
-                showSnackbar(message, actionLabel, onAction)
+                showToast(message, actionLabel, onAction)
               }
             )
           }
@@ -192,7 +209,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
                 onBack = { popToHome() },
                 onResetData = {
                   viewModel.resetData()
-                  showSnackbar(resetDataMessage)
+                  showToast(resetDataMessage)
                 }
               )
             }
@@ -200,8 +217,19 @@ fun CouplecardsNavHost(viewModel: GameViewModel) {
         }
       )
     }
+    if (onStage) {
+      SnackbarHost(
+        snackbarHostState,
+        Modifier
+          .align(Alignment.TopCenter)
+          .windowInsetsPadding(WindowInsets.safeDrawing)
+          .padding(top = 68.dp)
+      ) { Toast(it) }
+    }
   }
 }
+
+private const val TOAST_MS = 1_800L
 
 /** Tab screens sit between the system bars and the bottom navigation. */
 @Composable
