@@ -38,11 +38,19 @@ internal fun TabScreen(
   onBack: () -> Unit,
   content: @Composable (PaddingValues) -> Unit
 ) {
+  // On a phone on its side the header slims down so the content keeps
+  // most of the little height there is.
+  val landscape = isShortLandscape()
   Column(Modifier.fillMaxSize()) {
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 22.dp),
+        .padding(
+          start = 16.dp,
+          top = if (landscape) 6.dp else 16.dp,
+          end = 16.dp,
+          bottom = if (landscape) 6.dp else 22.dp
+        ),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -55,7 +63,7 @@ internal fun TabScreen(
         style = TextStyle(
           fontFamily = Inter,
           fontWeight = FontWeight.SemiBold,
-          fontSize = 28.sp,
+          fontSize = if (landscape) 22.sp else 28.sp,
           lineHeight = 1.2.em,
           letterSpacing = (-0.015).em,
           color = TextColor,

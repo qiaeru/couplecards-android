@@ -1,5 +1,7 @@
 package com.qiaeru.couplecards.ui.navigation
 
+import com.qiaeru.couplecards.ui.tutorial.TARGET_NAV
+import com.qiaeru.couplecards.ui.tutorial.tutorialTarget
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -11,6 +13,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -50,8 +57,7 @@ import com.qiaeru.couplecards.ui.card.cssRadialGradient
 import com.qiaeru.couplecards.ui.theme.Inter
 import com.qiaeru.couplecards.ui.theme.gold
 import com.qiaeru.couplecards.ui.theme.goldPale
-import com.qiaeru.couplecards.ui.theme.ink
-import com.qiaeru.couplecards.ui.theme.onSurfaceVariant
+import com.qiaeru.couplecards.ui.theme.appColors
 import com.qiaeru.couplecards.ui.theme.primary
 
 internal class NavTab(val label: String, @DrawableRes val icon: Int, val selected: Boolean, val onClick: () -> Unit)
@@ -62,19 +68,21 @@ internal class NavTab(val label: String, @DrawableRes val icon: Int, val selecte
  */
 @Composable
 internal fun BottomNav(tabs: List<NavTab>) {
+  val colors = appColors
   Box(
     modifier = Modifier
       .fillMaxWidth()
-      .dropShadow(RectangleShape, Shadow(30.dp, Color.Black.copy(alpha = 0.4f), offset = DpOffset(0.dp, (-10).dp)))
-      .background(ink.copy(alpha = 0.88f))
+      .tutorialTarget(TARGET_NAV)
+      .dropShadow(RectangleShape, Shadow(30.dp, Color.Black.copy(alpha = 0.4f * colors.shadowAlpha), offset = DpOffset(0.dp, (-10).dp)))
+      .background(colors.chrome.copy(alpha = 0.88f))
       .drawBehind {
         drawRect(
           cssRadialGradient(Offset(0.5f, 0f), size, goldPale.copy(alpha = 0.08f), 0.55f)
         )
         drawRect(
-          Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.035f), Color.White.copy(alpha = 0.015f)))
+          Brush.verticalGradient(listOf(colors.wash.copy(alpha = 0.035f), colors.wash.copy(alpha = 0.015f)))
         )
-        drawRect(Color.White.copy(alpha = 0.16f), size = Size(size.width, 1.dp.toPx()))
+        drawRect(colors.surfaceBorder, size = Size(size.width, 1.dp.toPx()))
         drawRect(
           Brush.horizontalGradient(
             listOf(Color.Transparent, gold.copy(alpha = 0.45f), Color.Transparent),
@@ -103,13 +111,60 @@ internal fun BottomNav(tabs: List<NavTab>) {
   }
 }
 
+/**
+ * The same bar standing on the left edge, for a phone on its side: the
+ * height it frees goes to the screen content, which is what landscape is for.
+ */
 @Composable
-private fun NavItem(tab: NavTab, modifier: Modifier) {
+internal fun SideNav(tabs: List<NavTab>) {
+  val colors = appColors
+  Box(
+    modifier = Modifier
+      .fillMaxHeight()
+      .tutorialTarget(TARGET_NAV)
+      .dropShadow(RectangleShape, Shadow(30.dp, Color.Black.copy(alpha = 0.4f * colors.shadowAlpha), offset = DpOffset(10.dp, 0.dp)))
+      .background(colors.chrome.copy(alpha = 0.88f))
+      .drawBehind {
+        drawRect(
+          cssRadialGradient(Offset(1f, 0.5f), size, goldPale.copy(alpha = 0.08f), 0.55f)
+        )
+        drawRect(colors.surfaceBorder, topLeft = Offset(size.width - 1.dp.toPx(), 0f), size = Size(1.dp.toPx(), size.height))
+        drawRect(
+          Brush.verticalGradient(
+            listOf(Color.Transparent, gold.copy(alpha = 0.45f), Color.Transparent),
+            startY = size.height * 0.14f,
+            endY = size.height * 0.86f
+          ),
+          topLeft = Offset(size.width - 1.dp.toPx(), size.height * 0.14f),
+          size = Size(1.dp.toPx(), size.height * 0.72f)
+        )
+      }
+      .windowInsetsPadding(
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
+      )
+  ) {
+    Column(
+      modifier = Modifier
+        .align(Alignment.Center)
+        .width(96.dp)
+        .padding(horizontal = 8.dp, vertical = 6.dp)
+        .selectableGroup(),
+      verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+    ) {
+      for (tab in tabs) {
+        NavItem(tab, Modifier.fillMaxWidth(), side = true)
+      }
+    }
+  }
+}
+
+@Composable
+private fun NavItem(tab: NavTab, modifier: Modifier, side: Boolean = false) {
   val interaction = remember { MutableInteractionSource() }
   val pressed by interaction.collectIsPressedAsState()
   val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(180), label = "press")
-  val color = if (tab.selected) primary else onSurfaceVariant
-  Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
+  val color = if (tab.selected) appColors.accentText else appColors.textSoft
+  Box(modifier = modifier, contentAlignment = if (side) Alignment.CenterEnd else Alignment.TopCenter) {
     Column(
       modifier = Modifier
         .graphicsLayer {
@@ -124,8 +179,8 @@ private fun NavItem(tab: NavTab, modifier: Modifier) {
                 Brush.radialGradient(
                   0f to primary.copy(alpha = 0.10f),
                   0.8f to Color.Transparent,
-                  center = Offset(size.width / 2, 0f),
-                  radius = size.height * 1.1f
+                  center = if (side) Offset(size.width, size.height / 2) else Offset(size.width / 2, 0f),
+                  radius = if (side) size.width else size.height * 1.1f
                 )
               )
             }
@@ -140,7 +195,8 @@ private fun NavItem(tab: NavTab, modifier: Modifier) {
           role = Role.Tab,
           onClick = tab.onClick
         )
-        .padding(horizontal = 6.dp, vertical = 8.dp),
+        .then(if (side) Modifier.fillMaxWidth() else Modifier)
+        .padding(horizontal = 6.dp, vertical = if (side) 6.dp else 8.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -148,7 +204,7 @@ private fun NavItem(tab: NavTab, modifier: Modifier) {
         painter = painterResource(tab.icon),
         contentDescription = null,
         tint = color,
-        modifier = Modifier.size(26.dp)
+        modifier = Modifier.size(if (side) 24.dp else 26.dp)
       )
       Text(
         text = tab.label,
@@ -168,12 +224,17 @@ private fun NavItem(tab: NavTab, modifier: Modifier) {
       // The pink marker sits on the gold line, over the current tab.
       Box(
         Modifier
-          .padding(top = 0.dp)
-          .graphicsLayer { translationY = -11.dp.toPx() }
+          .graphicsLayer {
+            if (side) translationX = 9.dp.toPx() else translationY = -11.dp.toPx()
+          }
           .dropShadow(RoundedCornerShape(2.dp), Shadow(10.dp, primary.copy(alpha = 0.5f)))
-          .size(28.dp, 2.dp)
+          .size(if (side) 2.dp else 28.dp, if (side) 28.dp else 2.dp)
           .background(
-            Brush.horizontalGradient(listOf(Color.Transparent, primary, Color.Transparent)),
+            if (side) {
+              Brush.verticalGradient(listOf(Color.Transparent, primary, Color.Transparent))
+            } else {
+              Brush.horizontalGradient(listOf(Color.Transparent, primary, Color.Transparent))
+            },
             RoundedCornerShape(2.dp)
           )
       )

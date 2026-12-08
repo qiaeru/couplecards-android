@@ -72,7 +72,7 @@ class GameViewModelTest {
   }
 
   @Test
-  fun returnCurrentWritesHistoryAndEmitsAnUndoEvent() = runTest {
+  fun returnCurrentWritesHistoryAndEmitsAReturnedEvent() = runTest {
     val viewModel = viewModel()
     assertTrue(viewModel.startDraw(Pile.HOME))
     val drawn = requireNotNull(viewModel.currentCard.value)
@@ -83,14 +83,11 @@ class GameViewModelTest {
     val entry = repository.state.first().history.single()
     assertEquals(drawn.id, entry.cardId)
     assertEquals(HistoryAction.RETURNED, entry.action)
-    assertEquals(UndoEvent.Returned(entry.id), viewModel.undoEvents.first())
-
-    viewModel.undo(UndoEvent.Returned(entry.id))
-    assertTrue(repository.state.first().history.isEmpty())
+    assertEquals(DrawEvent.Returned, viewModel.drawEvents.first())
   }
 
   @Test
-  fun banCurrentBansWritesHistoryAndEmitsAnUndoEvent() = runTest {
+  fun banCurrentBansWritesHistoryAndEmitsAnDrawEvent() = runTest {
     val viewModel = viewModel()
     assertTrue(viewModel.startDraw(Pile.HOME))
     val drawn = requireNotNull(viewModel.currentCard.value)
@@ -103,9 +100,9 @@ class GameViewModelTest {
     val entry = state.history.single()
     assertEquals(drawn.id, entry.cardId)
     assertEquals(HistoryAction.BANNED, entry.action)
-    assertEquals(UndoEvent.Banned(drawn.id, entry.id), viewModel.undoEvents.first())
+    assertEquals(DrawEvent.Banned(drawn.id, entry.id), viewModel.drawEvents.first())
 
-    viewModel.undo(UndoEvent.Banned(drawn.id, entry.id))
+    viewModel.undoBan(DrawEvent.Banned(drawn.id, entry.id))
     val restored = repository.state.first()
     assertTrue(restored.bans.isEmpty())
     assertTrue(restored.history.isEmpty())

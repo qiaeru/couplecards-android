@@ -8,7 +8,11 @@ import java.io.OutputStream
 
 object PlayerStateSerializer : Serializer<PlayerState> {
 
-  private val json = Json { ignoreUnknownKeys = true }
+  private val json = Json {
+    ignoreUnknownKeys = true
+    // A value written by a newer version (say, a new theme) falls back to the default.
+    coerceInputValues = true
+  }
 
   override val defaultValue: PlayerState = PlayerState()
 

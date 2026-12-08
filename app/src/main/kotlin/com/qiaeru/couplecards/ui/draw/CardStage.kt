@@ -261,9 +261,14 @@ internal fun CardStage(
     currentOnRevealed()
   }
 
-  // The revealed card floats gently, its shadow breathing in sync.
-  LaunchedEffect(settled, reduced) {
+  // The revealed card floats gently, its shadow breathing in sync. A held
+  // card stays still, or it would bob against the swipe label beside it.
+  LaunchedEffect(settled, reduced, dragging) {
     if (!settled || reduced) return@LaunchedEffect
+    if (dragging) {
+      float.animateTo(0f, tween(150))
+      return@LaunchedEffect
+    }
     delay(600)
     while (isActive) {
       float.animateTo(-7f, tween(2_250, easing = CssEaseInOut))

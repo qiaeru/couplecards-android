@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -23,7 +25,7 @@ import com.qiaeru.couplecards.ui.feedback.rememberReducedMotion
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.pow
 import kotlin.random.Random
 
 // The SLUGS of the web's floating-bg.js.
@@ -42,6 +44,7 @@ private class FloatingIcon(
   val x: Float,
   val y: Float,
   val size: Float,
+  val depth: Float,
   val opacity: Float,
   val durationMs: Int,
   val phase: Float,
@@ -51,7 +54,8 @@ private class FloatingIcon(
 
 /**
  * Faint emoji drifting in the strips beside the piles, the phone layout of
- * the web's side background: three per side, no blur, at half size.
+ * the web's side background: three per side, big and sharp up close, small
+ * and blurred far away.
  */
 @Composable
 internal fun FloatingSides() {
@@ -69,7 +73,10 @@ internal fun FloatingSides() {
       label = "seconds"
     )
     for (icon in icons) {
-      val left = if (icon.right) maxWidth.value - bandWidth + icon.x * bandWidth else icon.x * bandWidth
+      // A big near icon may overhang the outer edge by at most a quarter of
+      // its width, but never reaches into the piles column.
+      val center = (icon.x * bandWidth).coerceIn(icon.size * 0.25f, bandWidth - icon.size * 0.25f)
+      val left = if (icon.right) maxWidth.value - center else center
       Box(
         Modifier
           .offset((left - icon.size / 2).dp, (icon.y * height - icon.size / 2).dp)
@@ -84,7 +91,14 @@ internal fun FloatingSides() {
             alpha = 0.75f * (icon.opacity + 0.18f * k)
           }
       ) {
-        EmojiImage(icon.slug, Modifier.size(icon.size.dp))
+        // Blur the inner image, not the animated Box, so the blurred bitmap
+        // is not recomputed as the graphicsLayer moves.
+        EmojiImage(
+          icon.slug,
+          Modifier
+            .size(icon.size.dp)
+            .blur((icon.depth * 6f).dp, BlurredEdgeTreatment.Unbounded)
+        )
       }
     }
   }
@@ -100,6 +114,9 @@ private val EaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 private fun placeIcons(bandWidth: Float, height: Float): List<FloatingIcon> {
   val random = Random(7)
   val slugs = Slugs.shuffled(random)
+  // Evenly spread depths, shuffled, so every screen gets at least one big
+  // near icon and one small far icon.
+  val depths = (0 until PER_SIDE * 2).map { (it + random.nextFloat()) / (PER_SIDE * 2).toFloat() }.shuffled(random)
   data class Spot(val right: Boolean, val x: Float, val y: Float)
   val spots = ArrayList<Spot>()
   for (i in 0 until PER_SIDE * 2) {
@@ -123,19 +140,20 @@ private fun placeIcons(bandWidth: Float, height: Float): List<FloatingIcon> {
     spots += best!!
   }
   return spots.mapIndexed { i, spot ->
-    val depth = random.nextFloat()
+    val depth = depths[i]
     val duration = 14f + depth * 20f
     FloatingIcon(
       slug = slugs[i % slugs.size],
       right = spot.right,
       x = spot.x,
       y = spot.y,
-      size = min(60f, (120f - depth * 70f) * 0.5f),
+      size = 34f + (1f - depth).pow(1.6f) * 70f,
+      depth = depth,
       opacity = 0.24f - depth * 0.16f,
       durationMs = (duration * 1000).toInt(),
       phase = random.nextFloat(),
       drift = random.nextFloat() * 40f - 20f,
       rotate = random.nextFloat() * 30f - 15f
     )
-  }
+  }.sortedByDescending { it.depth }
 }

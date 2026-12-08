@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -56,6 +57,7 @@ import com.qiaeru.couplecards.deck.Pile
 import com.qiaeru.couplecards.ui.card.cssLinearGradient
 import com.qiaeru.couplecards.ui.pileLabel
 import com.qiaeru.couplecards.ui.theme.Inter
+import com.qiaeru.couplecards.ui.theme.LocalAppColors
 import com.qiaeru.couplecards.ui.theme.accent2
 import com.qiaeru.couplecards.ui.theme.gold
 import com.qiaeru.couplecards.ui.theme.goldPale
@@ -64,15 +66,15 @@ import com.qiaeru.couplecards.ui.theme.pileText
 import com.qiaeru.couplecards.ui.theme.primary
 import com.qiaeru.couplecards.ui.theme.violet
 
-// The web's theme tokens that the tab screens share.
-internal val TextColor = Color(0xFFF7F2FF)
-internal val TextSoft = Color(0xFFD2C6EF)
-internal val TextMuted = Color(0xFFA89DCC)
-internal val SurfaceTint = Color(0xFF321E54).copy(alpha = 0.72f)
-internal val SurfaceBorder = Color.White.copy(alpha = 0.16f)
-internal val Danger = Color(0xFFFF6677)
-internal val DangerBright = Color(0xFFFF6680)
-internal val SuccessBright = Color(0xFF4EE09A)
+// The web's theme tokens that the tab screens share, read from the theme.
+internal val TextColor: Color @Composable @ReadOnlyComposable get() = LocalAppColors.current.text
+internal val TextSoft: Color @Composable @ReadOnlyComposable get() = LocalAppColors.current.textSoft
+internal val TextMuted: Color @Composable @ReadOnlyComposable get() = LocalAppColors.current.textMuted
+internal val SurfaceTint: Color @Composable @ReadOnlyComposable get() = LocalAppColors.current.surface
+internal val SurfaceBorder: Color @Composable @ReadOnlyComposable get() = LocalAppColors.current.surfaceBorder
+internal val Danger: Color @Composable @ReadOnlyComposable get() = LocalAppColors.current.danger
+internal val DangerBright: Color @Composable @ReadOnlyComposable get() = LocalAppColors.current.dangerBright
+internal val SuccessBright: Color @Composable @ReadOnlyComposable get() = LocalAppColors.current.successBright
 
 internal val RadiusMd = RoundedCornerShape(18.dp)
 internal val RadiusLg = RoundedCornerShape(26.dp)
@@ -85,12 +87,20 @@ internal val ShadowLg = Shadow(50.dp, Color.Black.copy(alpha = 0.55f), offset = 
  * `--surface`): a faint gold light from the top edge and a white wash,
  * a hairline border and a small shadow.
  */
+@Composable
 internal fun Modifier.tileSurface(
   shape: Shape = RadiusMd,
   shadow: Shadow = ShadowSm,
   color: Color = SurfaceTint
-): Modifier =
-  dropShadow(shape, shadow)
+): Modifier {
+  val border = SurfaceBorder
+  val shadowAlpha = LocalAppColors.current.shadowAlpha
+  val cast = if (shadowAlpha == 1f) {
+    shadow
+  } else {
+    Shadow(shadow.radius, shadow.color, shadow.spread, shadow.offset, shadow.alpha * shadowAlpha)
+  }
+  return dropShadow(shape, cast)
     .clip(shape)
     .background(color)
     .drawBehind {
@@ -109,7 +119,8 @@ internal fun Modifier.tileSurface(
         )
       )
     }
-    .border(1.dp, SurfaceBorder, shape)
+    .border(1.dp, border, shape)
+}
 
 /** Shrinks to 0.96 while pressed, the web's `:active` feedback. */
 @Composable
@@ -200,6 +211,7 @@ internal fun Stamp(text: String, color: Color, modifier: Modifier = Modifier) {
 /** A filter chip of the Collection and History toolbars (`.chip`). */
 @Composable
 internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+  val wash = LocalAppColors.current.wash
   val border by animateColorAsState(
     if (selected) primary.copy(alpha = 0.55f) else SurfaceBorder,
     tween(180),
@@ -215,7 +227,7 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
             drawRect(cssLinearGradient(135f, size, 0f to primary.copy(alpha = 0.22f), 1f to violet.copy(alpha = 0.22f)))
           }
         } else {
-          Modifier.background(Color.White.copy(alpha = 0.04f))
+          Modifier.background(wash.copy(alpha = 0.04f))
         }
       )
       .border(1.dp, border, CircleShape)
@@ -281,12 +293,13 @@ internal fun SmallButton(
 @Composable
 internal fun PillSwitch(checked: Boolean, modifier: Modifier = Modifier) {
   val progress by animateFloatAsState(if (checked) 1f else 0f, tween(220), label = "switch")
+  val track = LocalAppColors.current.wash.copy(alpha = 0.15f)
   Box(
     modifier = modifier
       .size(50.dp, 30.dp)
       .clip(CircleShape)
       .drawBehind {
-        drawRect(Color.White.copy(alpha = 0.15f))
+        drawRect(track)
         if (progress > 0f) {
           drawRect(cssLinearGradient(135f, size, 0f to primary, 1f to accent2), alpha = progress)
         }

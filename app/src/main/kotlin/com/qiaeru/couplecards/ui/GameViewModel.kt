@@ -11,6 +11,7 @@ import com.qiaeru.couplecards.draw.drawCard
 import com.qiaeru.couplecards.draw.pileCounts
 import com.qiaeru.couplecards.draw.recentCardIds
 import com.qiaeru.couplecards.state.HistoryAction
+import com.qiaeru.couplecards.state.ThemeMode
 import com.qiaeru.couplecards.state.PlayerState
 import com.qiaeru.couplecards.state.PlayerStateRepository
 import com.qiaeru.couplecards.ui.collection.CollectionFilter
@@ -27,9 +28,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
-sealed interface UndoEvent {
-  data class Returned(val entryId: String) : UndoEvent
-  data class Banned(val cardId: String, val entryId: String) : UndoEvent
+/** How a drawn card left the table; only a ban can be undone. */
+sealed interface DrawEvent {
+  data object Returned : DrawEvent
+  data class Banned(val cardId: String, val entryId: String) : DrawEvent
 }
 
 class GameViewModel(
@@ -51,7 +53,7 @@ class GameViewModel(
   // Null until the stored state has been read once: drawing from an empty
   // default state could hand out a banned card right after launch.
   private val latestState = MutableStateFlow<PlayerState?>(null)
-  private val undoChannel = Channel<UndoEvent>(Channel.UNLIMITED)
+  private val drawChannel = Channel<DrawEvent>(Channel.UNLIMITED)
 
   private val mutableCurrentCard = MutableStateFlow<Card?>(null)
   val currentCard: StateFlow<Card?> = mutableCurrentCard
@@ -63,7 +65,7 @@ class GameViewModel(
   private val mutableCollectionFilter = MutableStateFlow(CollectionFilter.ALL)
   val collectionFilter: StateFlow<CollectionFilter> = mutableCollectionFilter
 
-  val undoEvents: Flow<UndoEvent> = undoChannel.receiveAsFlow()
+  val drawEvents: Flow<DrawEvent> = drawChannel.receiveAsFlow()
 
   val uiState: StateFlow<GameUiState> = latestState
     .map { GameUiState(cards = deck, playerState = it ?: PlayerState(), loaded = it != null) }
@@ -95,8 +97,8 @@ class GameViewModel(
     val card = mutableCurrentCard.value ?: return
     mutableCurrentCard.value = null
     viewModelScope.launch {
-      val entry = repository.addHistory(card.id, HistoryAction.RETURNED)
-      undoChannel.trySend(UndoEvent.Returned(entry.id))
+      repository.addHistory(card.id, HistoryAction.RETURNED)
+      drawChannel.trySend(DrawEvent.Returned)
     }
   }
 
@@ -106,7 +108,7 @@ class GameViewModel(
     viewModelScope.launch {
       repository.ban(card.id)
       val entry = repository.addHistory(card.id, HistoryAction.BANNED)
-      undoChannel.trySend(UndoEvent.Banned(card.id, entry.id))
+      drawChannel.trySend(DrawEvent.Banned(card.id, entry.id))
     }
   }
 
@@ -121,15 +123,10 @@ class GameViewModel(
     }
   }
 
-  fun undo(event: UndoEvent) {
+  fun undoBan(event: DrawEvent.Banned) {
     viewModelScope.launch {
-      when (event) {
-        is UndoEvent.Returned -> repository.removeHistory(event.entryId)
-        is UndoEvent.Banned -> {
-          repository.unban(event.cardId)
-          repository.removeHistory(event.entryId)
-        }
-      }
+      repository.unban(event.cardId)
+      repository.removeHistory(event.entryId)
     }
   }
 
@@ -154,6 +151,18 @@ class GameViewModel(
   fun setSounds(enabled: Boolean) {
     viewModelScope.launch {
       repository.setSounds(enabled)
+    }
+  }
+
+  fun setTheme(theme: ThemeMode) {
+    viewModelScope.launch {
+      repository.setTheme(theme)
+    }
+  }
+
+  fun markTutorialSeen() {
+    viewModelScope.launch {
+      repository.setTutorialSeen()
     }
   }
 

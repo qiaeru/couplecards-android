@@ -19,9 +19,7 @@ import com.qiaeru.couplecards.ui.card.cssLinearGradient
 import com.qiaeru.couplecards.ui.card.cssRadialGradient
 import com.qiaeru.couplecards.ui.feedback.rememberReducedMotion
 import com.qiaeru.couplecards.ui.theme.accent2
-import com.qiaeru.couplecards.ui.theme.backgroundBottom
-import com.qiaeru.couplecards.ui.theme.backgroundTop
-import com.qiaeru.couplecards.ui.theme.surfaceVariant
+import com.qiaeru.couplecards.ui.theme.appColors
 import com.qiaeru.couplecards.ui.theme.violet
 
 private val CssEaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
@@ -47,6 +45,10 @@ fun AppBackground(modifier: Modifier = Modifier) {
     animationSpec = infiniteRepeatable(tween(34_000, easing = CssEaseInOut), RepeatMode.Reverse),
     label = "drift"
   )
+  val colors = appColors
+  val backgroundTop = colors.backgroundTop
+  val backgroundBottom = colors.backgroundBottom
+  val surfaceVariant = colors.backgroundGlow
   Canvas(modifier.fillMaxSize()) {
     drawRect(backgroundTop)
     // Both layers overflow the screen by 10 % on each side, like `inset: -10%`.

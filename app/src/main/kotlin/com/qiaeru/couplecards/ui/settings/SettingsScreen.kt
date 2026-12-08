@@ -20,11 +20,29 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import com.qiaeru.couplecards.state.ThemeMode
+import com.qiaeru.couplecards.ui.card.cssLinearGradient
+import com.qiaeru.couplecards.ui.common.AppDialog
+import com.qiaeru.couplecards.ui.theme.accent2
+import com.qiaeru.couplecards.ui.theme.appColors
+import com.qiaeru.couplecards.ui.theme.gold
+import com.qiaeru.couplecards.ui.theme.pileText
+import com.qiaeru.couplecards.ui.theme.primary
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +122,7 @@ fun SettingsScreen(
         label = stringResource(R.string.settings_language),
         onOpenDialog = { showLanguageDialog = true }
       )
+      ThemeRow(selected = settings.theme, onSelect = viewModel::setTheme)
       ToggleRow(
         label = stringResource(R.string.settings_vibrations),
         enabled = settings.vibrations,
@@ -128,14 +147,22 @@ fun SettingsScreen(
           color = TextMuted
         )
       )
-      InfoRow(title = stringResource(R.string.settings_version, context.appVersionName()))
       InfoRow(
         title = stringResource(R.string.settings_sourceCode),
+        iconRes = R.drawable.ic_github,
         onClick = { context.openSourceCode() }
       )
       InfoRow(
         title = stringResource(R.string.settings_licenses),
         onClick = { showLicensesDialog = true }
+      )
+      // Plain text, not a row: nothing happens on a tap.
+      Text(
+        text = stringResource(R.string.settings_version, context.appVersionName()),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(top = 18.dp),
+        style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = TextMuted, textAlign = TextAlign.Center)
       )
     }
   }
@@ -165,14 +192,16 @@ private fun LanguageRow(label: String, onOpenDialog: () -> Unit) {
     Row(
       modifier = Modifier
         .clip(RoundedCornerShape(12.dp))
-        .background(Color.White.copy(alpha = 0.08f))
+        .background(appColors.wash.copy(alpha = 0.08f))
         .border(1.dp, SurfaceBorder, RoundedCornerShape(12.dp))
         .padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-      Text(languageLabel(currentLanguage()), style = RowText)
-      Text("▾", style = RowText.copy(color = TextSoft, fontSize = 12.sp))
+      val language = currentLanguage()
+      Flag(language, width = 22.dp)
+      Text(languageLabel(language), style = rowText())
+      Text("▾", style = rowText().copy(color = TextSoft, fontSize = 12.sp))
     }
   }
 }
@@ -180,31 +209,107 @@ private fun LanguageRow(label: String, onOpenDialog: () -> Unit) {
 @Composable
 private fun LanguageDialog(onDismiss: () -> Unit) {
   val selected = currentLanguage()
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(stringResource(R.string.settings_language)) },
-    text = {
-      Column {
-        for (code in SUPPORTED_LANGUAGES) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .clickable {
-                // The activity recreates itself with the new locale.
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(code))
-                onDismiss()
-              },
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            RadioButton(selected = code == selected, onClick = null)
-            Text(languageLabel(code))
-          }
+  AppDialog(title = stringResource(R.string.settings_language), onDismiss = onDismiss) {
+    Column(
+      modifier = Modifier.selectableGroup(),
+      verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+      for (code in SUPPORTED_LANGUAGES) {
+        LanguageOption(code, code == selected) {
+          // The activity recreates itself with the new locale.
+          AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(code))
+          onDismiss()
         }
       }
-    },
-    // The choice applies at once, so the dialog needs no action button.
-    confirmButton = {}
-  )
+    }
+  }
+}
+
+@Composable
+private fun LanguageOption(code: String, selected: Boolean, onClick: () -> Unit) {
+  val shape = RoundedCornerShape(16.dp)
+  val wash = appColors.wash
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .heightIn(min = 56.dp)
+      .clip(shape)
+      .background(if (selected) gold.copy(alpha = 0.10f) else wash.copy(alpha = 0.05f))
+      .border(1.dp, if (selected) gold.copy(alpha = 0.45f) else SurfaceBorder, shape)
+      .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+      .padding(horizontal = 16.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(14.dp)
+  ) {
+    Flag(code)
+    Text(
+      text = languageLabel(code),
+      modifier = Modifier.weight(1f),
+      style = rowText().copy(fontWeight = FontWeight.Medium)
+    )
+    if (selected) {
+      val check = if (appColors.isLight) GoldDeep else gold
+      Canvas(Modifier.size(20.dp).clearAndSetSemantics {}) {
+        val u = size.width / 24f
+        val path = Path().apply {
+          moveTo(5f * u, 12.5f * u)
+          lineTo(10f * u, 17.5f * u)
+          lineTo(19f * u, 7f * u)
+        }
+        drawPath(path, check, style = Stroke(2.6f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+      }
+    }
+  }
+}
+
+// The gold reads too faint on the light page: the check mark goes deeper.
+private val GoldDeep = Color(0xFFB07A1E)
+
+/** Dark, light or auto, as a segmented pill like the web's `.segmented`. */
+@Composable
+private fun ThemeRow(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+  CardRow(onClick = null) {
+    RowLabel(stringResource(R.string.settings_theme))
+    val wash = appColors.wash
+    Row(
+      modifier = Modifier
+        .clip(CircleShape)
+        .background(wash.copy(alpha = 0.08f))
+        .border(1.dp, SurfaceBorder, CircleShape)
+        .padding(3.dp)
+        .selectableGroup(),
+      horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+      for ((mode, label) in listOf(
+        ThemeMode.DARK to R.string.settings_theme_dark,
+        ThemeMode.LIGHT to R.string.settings_theme_light,
+        ThemeMode.SYSTEM to R.string.settings_theme_system
+      )) {
+        val on = mode == selected
+        Text(
+          text = stringResource(label),
+          modifier = Modifier
+            .clip(CircleShape)
+            .then(
+              if (on) {
+                Modifier.drawBehind { drawRect(cssLinearGradient(135f, size, 0f to primary, 1f to accent2)) }
+              } else {
+                Modifier
+              }
+            )
+            .selectable(selected = on, role = Role.RadioButton) { onSelect(mode) }
+            .heightIn(min = 36.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+          style = TextStyle(
+            fontFamily = Inter,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            color = if (on) pileText else TextSoft
+          )
+        )
+      }
+    }
+  }
 }
 
 @Composable
@@ -235,62 +340,60 @@ private fun ResetRow(onOpenDialog: () -> Unit) {
 }
 
 @Composable
-private fun InfoRow(title: String, onClick: (() -> Unit)? = null) {
+private fun InfoRow(title: String, @DrawableRes iconRes: Int? = null, onClick: (() -> Unit)? = null) {
   CardRow(onClick = onClick) {
+    if (iconRes != null) {
+      Icon(painterResource(iconRes), contentDescription = null, tint = TextColor, modifier = Modifier.size(22.dp))
+    }
     RowLabel(title)
     if (onClick != null) {
-      Text("›", modifier = Modifier.clearAndSetSemantics {}, style = RowText.copy(color = TextSoft, fontSize = 22.sp))
+      Text("›", modifier = Modifier.clearAndSetSemantics {}, style = rowText().copy(color = TextSoft, fontSize = 22.sp))
     }
   }
 }
 
-private val RowText = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = TextColor)
+@Composable
+private fun rowText() = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = TextColor)
 
 @Composable
 private fun RowScope.RowLabel(text: String) {
-  Text(text = text, modifier = Modifier.weight(1f), style = RowText.copy(fontWeight = FontWeight.Medium))
+  Text(text = text, modifier = Modifier.weight(1f), style = rowText().copy(fontWeight = FontWeight.Medium))
 }
 
 @Composable
 private fun ResetDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(stringResource(R.string.settings_resetData)) },
-    text = { Text(stringResource(R.string.settings_resetData_confirm)) },
-    confirmButton = {
-      TextButton(onClick = onConfirm) {
-        Text(
-          stringResource(R.string.settings_resetData_action),
-          color = MaterialTheme.colorScheme.error
-        )
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text(stringResource(R.string.common_cancel))
-      }
+  AppDialog(
+    title = stringResource(R.string.settings_resetData),
+    onDismiss = onDismiss,
+    actions = {
+      SmallButton(stringResource(R.string.common_cancel), SmallButtonStyle.DEFAULT, onDismiss)
+      SmallButton(stringResource(R.string.settings_resetData_action), SmallButtonStyle.DANGER_OUTLINE, onConfirm)
     }
-  )
+  ) {
+    Text(
+      stringResource(R.string.settings_resetData_confirm),
+      style = TextStyle(fontFamily = Inter, fontSize = 15.sp, lineHeight = 1.5.em, color = TextSoft, textAlign = TextAlign.Center)
+    )
+  }
 }
 
 @Composable
 private fun LicensesDialog(onDismiss: () -> Unit) {
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(stringResource(R.string.settings_licenses)) },
-    text = {
-      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (license in LICENSES) {
-          Text(license)
+  AppDialog(
+    title = stringResource(R.string.settings_licenses),
+    onDismiss = onDismiss,
+    actions = { SmallButton(stringResource(R.string.common_confirm), SmallButtonStyle.PRIMARY, onDismiss) }
+  ) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      for (license in LICENSES) {
+        val (name, terms) = license.split(": ", limit = 2)
+        Column {
+          Text(name, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = TextColor))
+          Text(terms, style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = TextMuted))
         }
       }
-    },
-    confirmButton = {
-      TextButton(onClick = onDismiss) {
-        Text(stringResource(R.string.common_confirm))
-      }
     }
-  )
+  }
 }
 
 /** A settings row with the parchment finish of the web's `.setting-row`. */

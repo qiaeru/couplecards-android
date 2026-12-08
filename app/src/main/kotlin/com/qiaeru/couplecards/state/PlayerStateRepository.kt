@@ -49,6 +49,18 @@ class PlayerStateRepository(
     }
   }
 
+  suspend fun setTheme(theme: ThemeMode) {
+    dataStore.updateData { state ->
+      state.copy(settings = state.settings.copy(theme = theme))
+    }
+  }
+
+  suspend fun setTutorialSeen() {
+    dataStore.updateData { state ->
+      state.copy(settings = state.settings.copy(tutorialSeen = true))
+    }
+  }
+
   suspend fun resetData() {
     dataStore.updateData { state ->
       state.copy(bans = emptyMap(), history = emptyList())

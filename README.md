@@ -37,7 +37,7 @@ D9:82:71:2F:72:56:73:86:59:0D:D2:05:CC:F1:CD:B2:E6:12:9F:05:22:12:A3:8E:09:EE:FE
 2. Read it together. Do it now, later, or never.
 3. Return it to the pile so it can come back another day, or ban it if it isn't for you. You can also swipe the card: right to return it, left to ban it.
 
-A banned card leaves the draws for good, until you restore it from the Collection. The Collection keeps every card you've drawn, with a counter of how many you've found, and the History lists each draw with what you decided. The Rules tab explains all of this inside the app.
+A banned card leaves the draws for good, until you restore it from the Collection. The Collection keeps every card you've drawn, with a counter of how many you've found, and the History lists each draw with what you decided. The Rules tab replays a short guided tour of the app, which also opens on the first launch.
 
 Couplecards speaks French, English, German, Italian and Spanish. It follows your phone's language, and you can pick another one in Settings or in Android's per-app language settings.
 

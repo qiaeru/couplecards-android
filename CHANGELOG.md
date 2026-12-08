@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A light theme, and an automatic one that follows the system, in Settings. Dark stays the default, and the draw screen stays dark in every theme.
+- The Rules tab opens a short guided tour: the screen dims and each part of the app lights up in turn with a word of explanation. It also opens on the first launch.
+- A toast can be swiped left or right to dismiss it.
+- The language picker shows a flag next to each language, and the source code link the GitHub logo.
+
+### Changed
+
+- Returning a card to the pile no longer offers Undo, since nothing changed that needs undoing. Banning keeps it.
+- The language, licenses and reset dialogs match the rest of the app instead of Android's plain grey ones.
+- The app version moves to the bottom of Settings as plain text, since it was not a button.
+- Held sideways, the phone gets the navigation bar on the left edge and slimmer screen headers, so the content keeps the height.
+- The emojis floating beside the piles are bigger, vary more in size, and blur with distance.
+- On a tall phone, the two piles share the free height evenly instead of sitting close together in the middle.
+
+### Fixed
+
+- The "Ban" and "Return to the pile" labels no longer bob up and down while a revealed card is held to one side.
+
 ## [1.0.0] - 2026-12-07
 
 Initial release.

@@ -1,6 +1,7 @@
 package com.qiaeru.couplecards.ui.collection
 
 import androidx.compose.animation.core.Animatable
+import com.qiaeru.couplecards.ui.theme.appColors
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -90,8 +91,6 @@ import com.qiaeru.couplecards.deck.Pile
 import com.qiaeru.couplecards.deck.textFor
 import com.qiaeru.couplecards.ui.GameViewModel
 import com.qiaeru.couplecards.ui.card.MiniCardFront
-import com.qiaeru.couplecards.ui.common.Danger
-import com.qiaeru.couplecards.ui.common.DangerBright
 import com.qiaeru.couplecards.ui.common.EmptyState
 import com.qiaeru.couplecards.ui.common.FilterChips
 import com.qiaeru.couplecards.ui.common.SurfaceBorder
@@ -102,6 +101,7 @@ import com.qiaeru.couplecards.ui.common.TextSoft
 import com.qiaeru.couplecards.ui.common.rememberPressScale
 import com.qiaeru.couplecards.ui.feedback.rememberReducedMotion
 import com.qiaeru.couplecards.ui.pileLabel
+import com.qiaeru.couplecards.ui.theme.DarkColors
 import com.qiaeru.couplecards.ui.theme.FrauncesDisplay
 import com.qiaeru.couplecards.ui.theme.Inter
 import com.qiaeru.couplecards.ui.theme.accent2
@@ -297,7 +297,7 @@ private fun ProgressBar(fraction: Float) {
       .fillMaxWidth()
       .height(6.dp)
       .clip(CircleShape)
-      .background(Color.White.copy(alpha = 0.08f))
+      .background(appColors.wash.copy(alpha = 0.08f))
   ) {
     if (shown > 0f) {
       Box(
@@ -317,6 +317,7 @@ private fun ProgressBar(fraction: Float) {
 private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
   val placeholder = stringResource(R.string.collection_search)
   val textStyle = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = TextColor)
+  val wash = appColors.wash
   BasicTextField(
     value = query,
     onValueChange = onQueryChange,
@@ -333,7 +334,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
           .fillMaxWidth()
           .heightIn(min = 44.dp)
           .clip(CircleShape)
-          .background(Color.White.copy(alpha = 0.06f))
+          .background(wash.copy(alpha = 0.06f))
           .border(1.dp, SurfaceBorder, CircleShape)
           .padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -341,7 +342,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         Canvas(Modifier.size(16.dp)) {
           val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
           val unit = size.width / 24f
-          val glass = Color.White.copy(alpha = 0.5f)
+          val glass = wash.copy(alpha = 0.5f)
           drawCircle(glass, radius = 8f * unit, center = Offset(11f * unit, 11f * unit), style = stroke)
           drawLine(glass, Offset(21f * unit, 21f * unit), Offset(16.65f * unit, 16.65f * unit), stroke.width, StrokeCap.Round)
         }
@@ -493,7 +494,8 @@ private fun CollectionTile(
         val unit = size.width / 24f
         val stroke = 3f * unit
         for (glow in listOf(true, false)) {
-          val color = if (glow) Danger.copy(alpha = 0.35f) else DangerBright
+          // Drawn on the card, which stays dark in both themes.
+          val color = if (glow) DarkColors.danger.copy(alpha = 0.35f) else DarkColors.dangerBright
           val width = if (glow) stroke * 2.6f else stroke
           drawLine(color, Offset(5f * unit, 5f * unit), Offset(19f * unit, 19f * unit), width, StrokeCap.Round)
           drawLine(color, Offset(19f * unit, 5f * unit), Offset(5f * unit, 19f * unit), width, StrokeCap.Round)

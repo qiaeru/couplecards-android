@@ -1,5 +1,8 @@
 package com.qiaeru.couplecards.ui.home
 
+import com.qiaeru.couplecards.ui.tutorial.tutorialTarget
+import com.qiaeru.couplecards.ui.tutorial.TARGET_PILE_OUTDOOR
+import com.qiaeru.couplecards.ui.tutorial.TARGET_PILE_HOME
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
@@ -164,12 +167,17 @@ fun HomeScreen(
         // any space too short for two stacked piles, lines them up instead.
         val screen = windowSize()
         val compact = screen.width.value <= 539 && screen.height.value <= 720
-        val gap = if (compact) 12.dp else 24.dp
+        val baseGap = if (compact) 12.dp else 24.dp
         val maxPile = if (compact) 152.dp else 186.dp
-        val stackedWidth = minOf(maxPile, (maxHeight - gap - 16.dp) / 2 * 0.75f)
+        val stackedWidth = minOf(maxPile, (maxHeight - baseGap - 16.dp) / 2 * 0.75f)
         val sideWidth = minOf(maxPile, (maxWidth - 12.dp) / 2, (maxHeight - 16.dp) * 0.75f)
         val sideBySide = maxWidth > maxHeight || sideWidth > stackedWidth * 1.15f
         if (emptyPiles.isEmpty() && !sideBySide) {
+          // Let the gap grow with the free height, so tall phones spread the
+          // piles instead of leaving a big void above and below them.
+          val pileHeight = stackedWidth / 0.75f
+          val free = maxHeight - pileHeight * 2f - 16.dp
+          val gap = (free / 3).coerceIn(baseGap, 72.dp)
           Column(
             modifier = Modifier.width(stackedWidth).padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically)
@@ -273,6 +281,7 @@ private fun PileStack(
 
   Box(
     modifier = modifier
+      .tutorialTarget(if (pile == Pile.HOME) TARGET_PILE_HOME else TARGET_PILE_OUTDOOR)
       .graphicsLayer {
         // pile-launch: swells and tips, then flies up and fades.
         val p = launch.value
