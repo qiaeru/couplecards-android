@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -115,6 +116,7 @@ fun DrawScreen(
   onInactive: () -> Unit
 ) {
   val currentCard by viewModel.currentCard.collectAsStateWithLifecycle()
+  val draws by viewModel.draws.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val view = LocalView.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -198,7 +200,9 @@ fun DrawScreen(
       }
       .windowInsetsPadding(WindowInsets.safeDrawing)
   ) {
-    val stage: @Composable (Modifier) -> Unit = { stageModifier ->
+    // A new draw restarts the stage, even when it hands back the same card,
+    // and cancels a swipe-out still flying from the previous one.
+    val stage: @Composable (Modifier) -> Unit = { stageModifier -> key(draws) {
       CardStage(
         card = card,
         label = pileLabel(pile),
@@ -219,18 +223,20 @@ fun DrawScreen(
           actionsShown = true
         },
         onSwipeThreshold = { vibrate(ThresholdPattern) },
+        onSwipeCommit = { actionsShown = false },
         onSwipe = { direction -> if (direction > 0) returnCard() else ban() }
       )
-    }
+    } }
     val onRedraw = {
       actionsShown = false
+      revealedId = null
       vibrate(RedrawPattern)
       if (settings.sounds) Sounds.redraw()
       viewModel.redraw()
     }
     if (landscape) {
-      // The card takes the height, the buttons stack beside it, and the
-      // decorative wordmark makes room.
+      // The card takes the height and the buttons stack beside it; the
+      // wordmark is left out.
       Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,

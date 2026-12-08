@@ -138,6 +138,7 @@ internal fun CardStage(
   onRevealStart: () -> Unit = {},
   onRevealed: () -> Unit = {},
   onSwipeThreshold: () -> Unit = {},
+  onSwipeCommit: () -> Unit = {},
   onSwipe: (direction: Int) -> Unit = {}
 ) {
   val reduced = rememberReducedMotion()
@@ -150,6 +151,7 @@ internal fun CardStage(
   val currentOnRevealStart by rememberUpdatedState(onRevealStart)
   val currentOnSwipe by rememberUpdatedState(onSwipe)
   val currentOnThreshold by rememberUpdatedState(onSwipeThreshold)
+  val currentOnSwipeCommit by rememberUpdatedState(onSwipeCommit)
 
   val alpha = remember { Animatable(0f) }
   val scale = remember { Animatable(0.5f) }
@@ -405,7 +407,6 @@ internal fun CardStage(
           awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             if (!revealed) return@awaitEachGesture
-            returnJob?.cancel()
             val start = down.position
             val startTime = down.uptimeMillis
             val tracker = VelocityTracker()
@@ -424,6 +425,9 @@ internal fun CardStage(
               val dy = (change.position.y - start.y) / density.density
               if (mode == 0) {
                 if (abs(dx) < DRAG_THRESHOLD && abs(dy) < DRAG_THRESHOLD) continue
+                // A drag takes over from an in-flight return; a plain tap leaves
+                // it running, or the card would stay frozen off-center.
+                returnJob?.cancel()
                 mode = if (swipeEnabled) 1 else 2
                 dragging = true
               }
@@ -459,6 +463,7 @@ internal fun CardStage(
                 val direction = if (flick) sign(velocity).toInt() else sign(dx).toInt()
                 revealed = false
                 particles.stopAmbient()
+                currentOnSwipeCommit()
                 scope.launch {
                   val from = floatArrayOf(tx, tz)
                   val out = Animatable(0f)

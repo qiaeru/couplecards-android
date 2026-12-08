@@ -141,6 +141,19 @@ class GameViewModelTest {
   }
 
   @Test
+  fun redrawOfTheOnlyCardLeftCountsAsANewDraw() = runTest {
+    val viewModel = viewModel(deck = listOf(card("home-a", Pile.HOME)))
+    assertTrue(viewModel.startDraw(Pile.HOME))
+    val drawsBefore = viewModel.draws.value
+
+    viewModel.redraw()
+
+    // Same card back: only the draw count tells the screen to replay it.
+    assertEquals("home-a", viewModel.currentCard.value?.id)
+    assertEquals(drawsBefore + 1, viewModel.draws.value)
+  }
+
+  @Test
   fun banCardBansWithoutWritingHistory() = runTest {
     val viewModel = viewModel()
 

@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The floating emoji beside the piles no longer jump once an hour.
 - The text of a drawn card appears line by line again, as on the web, instead of all at once.
 - The sparkles of a rare card turn back as they fade, as on the web.
+- "Draw another" on a pile down to its last card replays the reveal and brings the buttons back, instead of leaving none.
+- A tap while a card slides back to the center no longer leaves it tilted.
+- The draw buttons hide as soon as a swipe sends the card away.
 - TalkBack no longer reads the decorative cross of the Collection search clear button or the arrow of the Language row.
 
 ## [1.2.0] - 2026-12-08

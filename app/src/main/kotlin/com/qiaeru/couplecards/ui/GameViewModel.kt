@@ -61,6 +61,11 @@ class GameViewModel(
   private val mutableCurrentCard = MutableStateFlow<Card?>(null)
   val currentCard: StateFlow<Card?> = mutableCurrentCard
 
+  // Counts the draws: a redraw from a pile down to its recent cards can hand
+  // back the card on screen, which currentCard alone would not signal.
+  private val mutableDraws = MutableStateFlow(0)
+  val draws: StateFlow<Int> = mutableDraws
+
   // Kept here so the filters survive leaving a tab and coming back.
   private val mutableHistoryFilter = MutableStateFlow(HistoryFilter.ALL)
   val historyFilter: StateFlow<HistoryFilter> = mutableHistoryFilter
@@ -96,6 +101,7 @@ class GameViewModel(
     val recentIds = recentCardIds(pile, state.history, cardsById)
     val card = drawCard(pile, deck, state.bans.keys, recentIds, random) ?: return false
     mutableCurrentCard.value = card
+    mutableDraws.value++
     return true
   }
 
