@@ -67,7 +67,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -186,7 +185,7 @@ fun HomeScreen(
             }
           }
         } else if (emptyPiles.isEmpty()) {
-          Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 24.dp)) {
+          Row(horizontalArrangement = Arrangement.spacedBy(baseGap)) {
             for (pile in Pile.entries) {
               PileStack(pile, counts.getValue(pile), launching == pile, pileModifier.width(sideWidth), compact) {
                 tapPile(pile)

@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With a larger system font, the Couplecards logo mark grows with its name.
 - Banning or restoring a card from its preview plays the same sound as on the draw screen.
 - Closing a card preview, or going back, takes its Undo message away with it.
+- The floating emoji beside the piles no longer jump once an hour.
 - TalkBack no longer reads the cross of the Collection search clear button on top of its name.
 
 ## [1.2.0] - 2026-12-08

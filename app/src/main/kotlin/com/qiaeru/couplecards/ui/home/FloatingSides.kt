@@ -106,6 +106,11 @@ internal fun FloatingSides() {
 
 private val EaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 
+// The shared clock restarts every hour: a period that divides the hour
+// resumes exactly where it was, where any other makes the icon jump.
+private fun loopFriendly(periodMs: Int): Int =
+  (periodMs downTo 1).first { 3_600_000 % it == 0 }
+
 /**
  * Best-candidate sampling, as on the web: each icon is, out of a few random
  * candidates, the one farthest from those already placed, so the icons
@@ -150,7 +155,7 @@ private fun placeIcons(bandWidth: Float, height: Float): List<FloatingIcon> {
       size = 34f + (1f - depth).pow(1.6f) * 70f,
       depth = depth,
       opacity = 0.24f - depth * 0.16f,
-      durationMs = (duration * 1000).toInt(),
+      durationMs = loopFriendly((duration * 1000).toInt()),
       phase = random.nextFloat(),
       drift = random.nextFloat() * 40f - 20f,
       rotate = random.nextFloat() * 30f - 15f
