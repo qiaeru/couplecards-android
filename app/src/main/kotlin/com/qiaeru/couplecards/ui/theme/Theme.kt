@@ -47,7 +47,7 @@ fun ThemeMode.isLight(): Boolean = when (this) {
 }
 
 @Composable
-fun CouplecardsTheme(mode: ThemeMode = ThemeMode.DARK, content: @Composable () -> Unit) {
+fun CouplecardsTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
   val light = mode.isLight()
   CompositionLocalProvider(LocalAppColors provides if (light) LightColors else DarkColors) {
     MaterialTheme(
@@ -55,14 +55,6 @@ fun CouplecardsTheme(mode: ThemeMode = ThemeMode.DARK, content: @Composable () -
       typography = Typography,
       content = content
     )
-  }
-}
-
-/** The dark palette whatever the theme: the draw and preview screens. */
-@Composable
-fun DarkStage(content: @Composable () -> Unit) {
-  CompositionLocalProvider(LocalAppColors provides DarkColors) {
-    MaterialTheme(colorScheme = DarkColorScheme, typography = Typography, content = content)
   }
 }
 

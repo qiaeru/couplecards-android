@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -87,6 +88,7 @@ import com.qiaeru.couplecards.ui.feedback.Haptics
 import com.qiaeru.couplecards.ui.feedback.rememberReducedMotion
 import com.qiaeru.couplecards.ui.pileLabel
 import com.qiaeru.couplecards.ui.theme.Inter
+import com.qiaeru.couplecards.ui.theme.appColors
 import com.qiaeru.couplecards.ui.theme.gold
 import com.qiaeru.couplecards.ui.theme.goldPale
 import com.qiaeru.couplecards.ui.theme.ink
@@ -297,6 +299,9 @@ private fun PileStack(
         rotationZ = r
         translationY = ty.dp.toPx()
         alpha = if (count.isEmpty) 0.7f else a
+        // Fades each drawing rather than an offscreen copy of the pile, which
+        // would be cut to the layer's rectangle and clip the soft shadows.
+        compositingStrategy = CompositingStrategy.ModulateAlpha
       }
       .clickable(
         interactionSource = interaction,
@@ -318,6 +323,7 @@ private fun PileStack(
   ) {
     val glow = launch.value
     val dim = count.isEmpty
+    val cards = appColors.cards
     StackCard(
       pile, back = true, glow = glow, dim = dim,
       modifier = Modifier
@@ -327,6 +333,7 @@ private fun PileStack(
           rotationZ = -5f - (if (reduced) 0f else 1.5f * idle3)
           translationY = if (reduced) 0f else -2.dp.toPx() * idle3
           alpha = 0.85f
+          compositingStrategy = CompositingStrategy.ModulateAlpha
         }
     )
     StackCard(
@@ -338,6 +345,7 @@ private fun PileStack(
           rotationZ = 3f + (if (reduced) 0f else 1.5f * idle2)
           translationY = if (reduced) 0f else -2.dp.toPx() * idle2
           alpha = 0.92f
+          compositingStrategy = CompositingStrategy.ModulateAlpha
         }
     )
     StackCard(
@@ -360,9 +368,9 @@ private fun PileStack(
             fontWeight = FontWeight.ExtraBold,
             fontSize = if (compact) 16.sp else 18.sp,
             letterSpacing = (-0.01).em,
-            color = Color.White,
+            color = cards.pileInk,
             textAlign = TextAlign.Center,
-            shadow = Shadow(Color.Black.copy(alpha = 0.2f), Offset(0f, 2f), 4f)
+            shadow = Shadow(cards.shade(0.2f), Offset(0f, 2f), 4f)
           )
         )
         Text(
@@ -373,13 +381,13 @@ private fun PileStack(
               scaleY = pop.value
             }
             .clip(CircleShape)
-            .background(if (count.isLow) WarningPill else Color.Black.copy(alpha = 0.28f))
+            .background(if (count.isLow) WarningPill else cards.pileChip)
             .padding(horizontal = 12.dp, vertical = 4.dp),
           style = TextStyle(
             fontFamily = Inter,
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
-            color = if (count.isLow) WarningText else Color.White
+            color = if (count.isLow) WarningText else cards.pileInk
           )
         )
         if (count.isLow) {
@@ -417,6 +425,8 @@ private fun StackCard(
   modifier: Modifier,
   content: @Composable BoxScope.() -> Unit = {}
 ) {
+  val cards = appColors.cards
+  val wash = appColors.wash
   val gradient = pileGradient(pile)
   val (washStart, washEnd, crestGlow) = when (pile) {
     Pile.HOME -> Triple(0.48f, 0.55f, 0.18f)
@@ -427,7 +437,7 @@ private fun StackCard(
       .dropShadow(StackShape) {
         radius = 40.dp.toPx()
         offset = Offset(0f, 18.dp.toPx())
-        color = Color.Black.copy(alpha = 0.55f)
+        color = cards.shade(0.55f)
       }
       .dropShadow(StackShape) {
         radius = 34.dp.toPx()
@@ -439,20 +449,20 @@ private fun StackCard(
         val grain = grainBrush()
         onDrawBehind {
           drawRect(cssLinearGradient(145f, size, 0f to gradient[0], 1f to gradient[1]))
-          drawRect(cssLinearGradient(145f, size, 0f to ink.copy(alpha = washStart), 1f to ink.copy(alpha = washEnd)))
+          drawRect(cssLinearGradient(145f, size, 0f to cards.veil(washStart), 1f to cards.veil(washEnd)))
           drawRect(cssRadialGradient(Offset(0.5f, 0.45f), size, gold.copy(alpha = crestGlow), 0.65f))
           drawRect(cssRadialGradient(Offset(0.28f, 0.18f), size, goldPale.copy(alpha = 0.22f), 0.55f))
-          drawRect(grain, alpha = 0.6f)
+          drawRect(grain, alpha = 0.6f * cards.grainAlpha)
           if (dim) drawRect(Color.Black.copy(alpha = 0.45f))
         }
       }
-      .border(1.dp, Color.White.copy(alpha = 0.08f), StackShape)
+      .border(1.dp, wash.copy(alpha = 0.08f), StackShape)
       .border(1.5.dp, goldPale.copy(alpha = 0.6f * glow), StackShape)
       .drawBehind {
         val inset = 10.dp.toPx()
         val stroke = if (back) 2.dp.toPx() else 1.5.dp.toPx()
         drawRoundRect(
-          color = if (back) gold.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.35f),
+          color = if (back) cards.gold.copy(alpha = 0.35f) else cards.liner,
           topLeft = Offset(inset, inset),
           size = Size(size.width - 2 * inset, size.height - 2 * inset),
           cornerRadius = CornerRadius(16.dp.toPx()),

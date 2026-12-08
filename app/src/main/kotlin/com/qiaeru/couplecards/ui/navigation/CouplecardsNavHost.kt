@@ -52,7 +52,6 @@ import com.qiaeru.couplecards.ui.collection.CollectionScreen
 import com.qiaeru.couplecards.ui.common.AppBackground
 import com.qiaeru.couplecards.ui.common.Toast
 import com.qiaeru.couplecards.ui.common.isShortLandscape
-import com.qiaeru.couplecards.ui.theme.DarkStage
 import com.qiaeru.couplecards.ui.theme.appColors
 import com.qiaeru.couplecards.ui.draw.DrawScreen
 import com.qiaeru.couplecards.ui.history.HistoryScreen
@@ -160,9 +159,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
   // A phone on its side keeps its height for the content: the bar moves to
   // the left edge.
   val sideNav = !onStage && isShortLandscape()
-  // The draw and preview screens stay dark in both themes: the lights go
-  // down for the reveal.
-  val lightBars = appColors.isLight && !onStage
+  val lightBars = appColors.isLight
   LaunchedEffect(lightBars) { onSystemBars(lightBars) }
 
   ProvideTutorialTargets(targets) {
@@ -205,18 +202,16 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
                 }
               }
               entry<Draw> { key ->
-                DarkStage {
-                  DrawScreen(
-                    pile = key.pile,
-                    viewModel = viewModel,
-                    onExit = { backStack.removeLastOrNull() },
-                    onInactive = {
-                      viewModel.clearCurrentCard()
-                      popToHome()
-                      showToast(inactivityMessage)
-                    }
-                  )
-                }
+                DrawScreen(
+                  pile = key.pile,
+                  viewModel = viewModel,
+                  onExit = { backStack.removeLastOrNull() },
+                  onInactive = {
+                    viewModel.clearCurrentCard()
+                    popToHome()
+                    showToast(inactivityMessage)
+                  }
+                )
               }
               entry<Collection> { key ->
                 Padded(innerPadding) {
@@ -238,16 +233,14 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
                 }
               }
               entry<Preview> { key ->
-                DarkStage {
-                  PreviewScreen(
-                    cardId = key.cardId,
-                    viewModel = viewModel,
-                    onExit = { backStack.removeLastOrNull() },
-                    showSnackbar = { message, actionLabel, onAction ->
-                      showToast(message, actionLabel, onAction)
-                    }
-                  )
-                }
+                PreviewScreen(
+                  cardId = key.cardId,
+                  viewModel = viewModel,
+                  onExit = { backStack.removeLastOrNull() },
+                  showSnackbar = { message, actionLabel, onAction ->
+                    showToast(message, actionLabel, onAction)
+                  }
+                )
               }
               entry<Settings> {
                 Padded(innerPadding) {
@@ -272,7 +265,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
             .align(Alignment.TopCenter)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(top = if (isShortLandscape()) 12.dp else 68.dp)
-        ) { DarkStage { Toast(it) } }
+        ) { Toast(it) }
       }
       if (tutorialOpen && current == Home) {
         TutorialOverlay(onFinish = {

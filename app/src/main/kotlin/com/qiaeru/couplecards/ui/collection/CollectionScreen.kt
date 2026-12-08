@@ -101,7 +101,7 @@ import com.qiaeru.couplecards.ui.common.TextSoft
 import com.qiaeru.couplecards.ui.common.rememberPressScale
 import com.qiaeru.couplecards.ui.feedback.rememberReducedMotion
 import com.qiaeru.couplecards.ui.pileLabel
-import com.qiaeru.couplecards.ui.theme.DarkColors
+import com.qiaeru.couplecards.ui.theme.CardPalette
 import com.qiaeru.couplecards.ui.theme.FrauncesDisplay
 import com.qiaeru.couplecards.ui.theme.Inter
 import com.qiaeru.couplecards.ui.theme.accent2
@@ -376,8 +376,7 @@ private fun ClearSearchButton(onClick: () -> Unit) {
 }
 
 private val TileShape = RoundedCornerShape(12.dp)
-private val TileShadow = ShadowSpec(14.dp, Color.Black.copy(alpha = 0.35f), offset = DpOffset(0.dp, 4.dp))
-private val Ink = Color(0xFF140A24)
+private fun tileShadow(cards: CardPalette) = ShadowSpec(14.dp, cards.shade(0.35f), offset = DpOffset(0.dp, 4.dp))
 
 // The six foil colors of the web, swept from 135 degrees as its conic halo:
 // Compose sweeps from three o'clock, so the stops shift by an eighth turn.
@@ -403,6 +402,8 @@ private fun CollectionTile(
   onClick: () -> Unit
 ) {
   val reduced = rememberReducedMotion()
+  val colors = appColors
+  val cards = colors.cards
   if (!discovered) {
     val lockedLabel = stringResource(R.string.collection_tile_locked_label)
     val breathe = if (card.foil && !reduced) {
@@ -431,9 +432,9 @@ private fun CollectionTile(
             Modifier.border(1.dp, SurfaceBorder, TileShape)
           }
         )
-        .dropShadow(TileShape, TileShadow)
+        .dropShadow(TileShape, tileShadow(cards))
         .clip(TileShape)
-        .background(Brush.radialGradient(listOf(Ink.copy(alpha = 0.85f), Ink.copy(alpha = 0.95f))))
+        .background(Brush.radialGradient(listOf(cards.locked.copy(alpha = 0.85f), cards.locked.copy(alpha = 0.95f))))
         .semantics { contentDescription = lockedLabel },
       contentAlignment = Alignment.Center
     ) {
@@ -444,7 +445,7 @@ private fun CollectionTile(
           fontFamily = Inter,
           fontWeight = FontWeight.Bold,
           fontSize = 44.sp,
-          color = Color.White.copy(alpha = 0.4f)
+          color = cards.lockedMark
         )
       )
     }
@@ -474,7 +475,7 @@ private fun CollectionTile(
       .aspectRatio(5f / 7f)
       .scale(rememberPressScale(interaction))
       .then(if (fresh) Modifier.freshRing(pulse, reduced) else Modifier)
-      .dropShadow(TileShape, TileShadow)
+      .dropShadow(TileShape, tileShadow(cards))
       .clickable(interactionSource = interaction, indication = null, onClick = onClick)
       .clearAndSetSemantics {
         contentDescription = tileDescription
@@ -494,8 +495,7 @@ private fun CollectionTile(
         val unit = size.width / 24f
         val stroke = 3f * unit
         for (glow in listOf(true, false)) {
-          // Drawn on the card, which stays dark in both themes.
-          val color = if (glow) DarkColors.danger.copy(alpha = 0.35f) else DarkColors.dangerBright
+          val color = if (glow) colors.danger.copy(alpha = 0.35f) else colors.dangerBright
           val width = if (glow) stroke * 2.6f else stroke
           drawLine(color, Offset(5f * unit, 5f * unit), Offset(19f * unit, 19f * unit), width, StrokeCap.Round)
           drawLine(color, Offset(19f * unit, 5f * unit), Offset(5f * unit, 19f * unit), width, StrokeCap.Round)

@@ -80,8 +80,7 @@ import com.qiaeru.couplecards.ui.pileLabel
 import com.qiaeru.couplecards.ui.theme.Inter
 import com.qiaeru.couplecards.ui.theme.accent2
 import com.qiaeru.couplecards.ui.theme.primary
-import com.qiaeru.couplecards.ui.theme.ink
-import com.qiaeru.couplecards.ui.theme.onSurface
+import com.qiaeru.couplecards.ui.theme.appColors
 import com.qiaeru.couplecards.ui.theme.pileText
 
 private const val INACTIVITY_MS = 30 * 60 * 1000L
@@ -96,11 +95,17 @@ private val DangerButton = Color(0xFFFF6677)
 private val Success = Color(0xFF2FCF8A)
 private val SuccessDark = Color(0xFF239B68)
 
-/** The radial backdrop of the draw overlay (`#screen-draw`). */
-internal val DrawBackdrop = Brush.radialGradient(
-  0f to Color(0xFF2A1450).copy(alpha = 0.7f).compositeOver(ink),
-  1f to ink
-)
+/** The radial backdrop of the draw overlay (`#screen-draw`), in the theme's colors. */
+internal val drawBackdrop: Brush
+  @Composable
+  get() {
+    val colors = appColors
+    val edge = colors.cards.stageEdge
+    return Brush.radialGradient(
+      0f to colors.backgroundGlow.copy(alpha = 0.7f).compositeOver(edge),
+      1f to edge
+    )
+  }
 
 private fun Color.compositeOver(background: Color): Color {
   val a = alpha
@@ -187,7 +192,7 @@ fun DrawScreen(
   Box(
     modifier = Modifier
       .fillMaxSize()
-      .background(DrawBackdrop)
+      .background(drawBackdrop)
       // Watches every touch without consuming it, so the card keeps its gestures.
       .pointerInput(Unit) {
         awaitPointerEventScope {
@@ -355,7 +360,7 @@ internal fun ActionButton(
     ActionStyle.DANGER -> SolidColor(DangerButton) to pileText
     ActionStyle.SUCCESS -> cssButtonGradient(Success, SuccessDark) to pileText
     ActionStyle.PRIMARY -> cssButtonGradient(primary, accent2) to pileText
-    ActionStyle.GHOST -> SolidColor(Color.White.copy(alpha = 0.10f)) to onSurface
+    ActionStyle.GHOST -> SolidColor(appColors.wash.copy(alpha = 0.10f)) to appColors.text
   }
   val glow = when (style) {
     ActionStyle.SUCCESS -> Success.copy(alpha = 0.3f)
@@ -374,7 +379,7 @@ internal fun ActionButton(
       .clip(CircleShape)
       .background(background)
       .then(
-        if (style == ActionStyle.GHOST) Modifier.border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape) else Modifier
+        if (style == ActionStyle.GHOST) Modifier.border(1.dp, appColors.wash.copy(alpha = 0.18f), CircleShape) else Modifier
       )
       .clickable(onClick = onClick)
       .semantics { role = Role.Button }

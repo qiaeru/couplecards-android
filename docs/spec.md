@@ -56,7 +56,7 @@ Home is the root screen. The bottom navigation mirrors the web app: Rules, Colle
 
 The look is the product: the ornate card with its frame, the foil shimmer on rare cards, the pile glows, the gold dust and the full reveal choreography. Do not flatten or simplify it. Reference: `web:public/css/cards.css`, `web:public/css/themes.css`, `web:public/js/features/deck/draw.js`, `web:public/js/features/deck/tilt.js`, and the captures in `web:docs/assets/`.
 
-- Dark theme by default, plus Light and Auto (follows the system), colors taken from the web design tokens. Only the page, tiles, text and chrome change: cards, piles, foil and gold look the same in both, and the Draw and Preview screens stay dark (the lights go down for the reveal). No Material You dynamic colors: they would replace the gold and pink that make the look.
+- Auto theme by default (follows the system), plus Light and Dark, colors taken from the web design tokens. The cards, piles, Draw and Preview screens follow the theme too: their light palette (`CardPalette`) mirrors the card tokens of the web app. No Material You dynamic colors: they would replace the gold and pink that make the look. No Material You dynamic colors: they would replace the gold and pink that make the look.
 - Fonts: Fraunces (titles) and Inter (text), both OFL, bundled from `web:public/fonts/`.
 - Reveal timings (`web:public/js/config.js`): enter 700 ms, charge 1900 ms with converging gold dust, climax 500 ms, flip 700 ms with a light streak, then landing shockwaves and ember fallout, text cascade, card floating over its shadow, ambient dust drifting beside the card. Pile glow: `#ffb47a` home, `#8ab4ff` outdoor.
 - Halve particle counts on phones with 4 cores or fewer.

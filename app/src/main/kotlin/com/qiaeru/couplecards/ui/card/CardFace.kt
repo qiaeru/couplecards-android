@@ -95,16 +95,12 @@ import com.qiaeru.couplecards.ui.theme.FrauncesDisplay
 import com.qiaeru.couplecards.ui.theme.FrauncesText
 import com.qiaeru.couplecards.ui.theme.Inter
 import com.qiaeru.couplecards.ui.theme.accent2
-import com.qiaeru.couplecards.ui.theme.cardFoil
-import com.qiaeru.couplecards.ui.theme.cardHome
-import com.qiaeru.couplecards.ui.theme.cardOutdoor
-import com.qiaeru.couplecards.ui.theme.cardText
-import com.qiaeru.couplecards.ui.theme.cardTitle
+import com.qiaeru.couplecards.ui.theme.CardPalette
+import com.qiaeru.couplecards.ui.theme.appColors
 import com.qiaeru.couplecards.ui.theme.foil4
 import com.qiaeru.couplecards.ui.theme.gold
 import com.qiaeru.couplecards.ui.theme.goldPale
 import com.qiaeru.couplecards.ui.theme.homePileGradient
-import com.qiaeru.couplecards.ui.theme.ink
 import com.qiaeru.couplecards.ui.theme.outdoorPileGradient
 import com.qiaeru.couplecards.ui.theme.pileGradient
 import com.qiaeru.couplecards.ui.theme.violet
@@ -153,6 +149,7 @@ internal fun CardFront(
   streak: () -> Float = { -1f }
 ) {
   val reduced = rememberReducedMotion()
+  val cards = appColors.cards
   val foil = card.foil
   val pile = card.pile
   // The web shrinks the face on short screens (its 740 and 620 px queries).
@@ -216,14 +213,14 @@ internal fun CardFront(
           Modifier
         }
       )
-      .dropShadow(CardShape, CardDropShadow)
+      .dropShadow(CardShape, cardDropShadow(cards))
       .clip(CardShape)
       .drawWithCache {
         val grain = grainBrush()
         onDrawBehind {
-          drawFaceBackground(pile, foil, band.value)
-          drawRect(grain)
-          drawFaceRim()
+          drawFaceBackground(cards, pile, foil, band.value)
+          drawRect(grain, alpha = cards.grainAlpha)
+          drawFaceRim(cards)
         }
       }
       .semantics(mergeDescendants = true) {
@@ -237,7 +234,7 @@ internal fun CardFront(
       modifier = Modifier
         .fillMaxSize()
         .padding(if (short) 10.dp else 14.dp)
-        .drawBehind { drawFrame(foil, border.value) }
+        .drawBehind { drawFrame(cards, foil, border.value) }
         .then(
           if (short) {
             Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 12.dp)
@@ -270,13 +267,13 @@ internal fun CardFront(
           fontSize = if (short) 18.sp else 22.sp,
           lineHeight = 1.15.em,
           letterSpacing = (-0.01).em,
-          color = cardTitle,
+          color = cards.title,
           textAlign = TextAlign.Center,
           lineBreak = LineBreak.Heading,
           shadow = if (foil) {
             Shadow(gold.a(0.45f), blurRadius = 16f)
           } else {
-            Shadow(Color.Black.a(0.4f), Offset(0f, 1f), 3f)
+            Shadow(cards.shade(0.4f), Offset(0f, 1f), 3f)
           }
         )
       )
@@ -301,7 +298,7 @@ internal fun CardFront(
             HeightClass.SHORT -> 1.4.em
             HeightClass.TINY -> 1.35.em
           },
-          color = cardText,
+          color = cards.text,
           textAlign = TextAlign.Center,
           lineBreak = LineBreak.Paragraph
         )
@@ -315,7 +312,7 @@ internal fun CardFront(
           fontFamily = Inter,
           fontSize = 12.sp,
           letterSpacing = 0.6.em,
-          color = gold.a(0.5f)
+          color = cards.gold.a(0.5f)
         )
       )
     }
@@ -327,9 +324,9 @@ internal fun CardFront(
 }
 
 /** The face behind the frame: the pile's dusk gradient, or the foil band at [band] (0 to 1). */
-private fun DrawScope.drawFaceBackground(pile: Pile, foil: Boolean, band: Float) {
+private fun DrawScope.drawFaceBackground(cards: CardPalette, pile: Pile, foil: Boolean, band: Float) {
   if (foil) {
-    drawRect(cssLinearGradient(160f, size, 0f to cardFoil[0], 0.6f to cardFoil[1], 1f to cardFoil[2]))
+    drawRect(cssLinearGradient(160f, size, 0f to cards.foil[0], 0.6f to cards.foil[1], 1f to cards.foil[2]))
     val w = size.width * 2f
     val shift = -band * w
     drawRect(
@@ -347,8 +344,8 @@ private fun DrawScope.drawFaceBackground(pile: Pile, foil: Boolean, band: Float)
     )
   } else {
     val (base, warm, cool) = when (pile) {
-      Pile.HOME -> Triple(cardHome, homePileGradient[0].a(0.32f), homePileGradient[1].a(0.22f))
-      Pile.OUTDOOR -> Triple(cardOutdoor, outdoorPileGradient[0].a(0.30f), violet.a(0.22f))
+      Pile.HOME -> Triple(cards.home, homePileGradient[0].a(0.32f), homePileGradient[1].a(0.22f))
+      Pile.OUTDOOR -> Triple(cards.outdoor, outdoorPileGradient[0].a(0.30f), violet.a(0.22f))
     }
     drawRect(cssLinearGradient(160f, size, 0f to base[0], 0.55f to base[1], 1f to base[2]))
     drawRect(cssRadialGradient(Offset(0.3f, 0f), size, warm, 0.6f))
@@ -364,6 +361,7 @@ private fun DrawScope.drawFaceBackground(pile: Pile, foil: Boolean, band: Float)
 @Composable
 internal fun MiniCardFront(card: Card, label: String, title: String, modifier: Modifier = Modifier) {
   val reduced = rememberReducedMotion()
+  val cards = appColors.cards
   val foil = card.foil
   val hearts = rememberInfiniteTransition(label = "miniCard").loopOrStill(reduced || !foil, 70_000, "hearts")
   Box(
@@ -372,9 +370,9 @@ internal fun MiniCardFront(card: Card, label: String, title: String, modifier: M
       .drawWithCache {
         val grain = grainBrush()
         onDrawBehind {
-          drawFaceBackground(card.pile, foil, 0f)
-          drawRect(grain)
-          drawFaceRim(12.dp)
+          drawFaceBackground(cards, card.pile, foil, 0f)
+          drawRect(grain, alpha = cards.grainAlpha)
+          drawFaceRim(cards, 12.dp)
         }
       }
   ) {
@@ -382,7 +380,7 @@ internal fun MiniCardFront(card: Card, label: String, title: String, modifier: M
       modifier = Modifier
         .fillMaxSize()
         .padding(5.dp)
-        .drawBehind { drawFrame(foil, 0f, 7.dp) }
+        .drawBehind { drawFrame(cards, foil, 0f, 7.dp) }
         .padding(start = 8.dp, top = 6.dp, end = 8.dp, bottom = 5.dp),
       horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -406,11 +404,11 @@ internal fun MiniCardFront(card: Card, label: String, title: String, modifier: M
           fontWeight = FontWeight.Bold,
           fontSize = 12.sp,
           lineHeight = 1.15.em,
-          color = cardTitle,
+          color = cards.title,
           textAlign = TextAlign.Center,
           hyphens = Hyphens.Auto,
           lineBreak = LineBreak.Heading,
-          shadow = if (foil) Shadow(gold.a(0.45f), blurRadius = 8f) else Shadow(Color.Black.a(0.4f), Offset(0f, 1f), 3f)
+          shadow = if (foil) Shadow(gold.a(0.45f), blurRadius = 8f) else Shadow(cards.shade(0.4f), Offset(0f, 1f), 3f)
         ),
         maxLines = 3,
         overflow = TextOverflow.Ellipsis
@@ -419,7 +417,7 @@ internal fun MiniCardFront(card: Card, label: String, title: String, modifier: M
       Text(
         text = "·  ·  ·",
         modifier = Modifier.padding(top = 2.dp),
-        style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 1.em, letterSpacing = 0.6.em, color = gold.a(0.5f))
+        style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 1.em, letterSpacing = 0.6.em, color = cards.gold.a(0.5f))
       )
     }
   }
@@ -431,9 +429,9 @@ private val MiniHeartTile = 14.dp
 
 private const val CASCADE_END = 1_350f
 
-private val CardDropShadow = androidx.compose.ui.graphics.shadow.Shadow(
+private fun cardDropShadow(cards: CardPalette) = androidx.compose.ui.graphics.shadow.Shadow(
   radius = 60.dp,
-  color = Color.Black.a(0.6f),
+  color = cards.shade(0.6f),
   offset = DpOffset(0.dp, 30.dp)
 )
 
@@ -448,6 +446,7 @@ internal fun CardBack(
   modifier: Modifier = Modifier,
   edgeLight: () -> Float = { 0f }
 ) {
+  val cards = appColors.cards
   val gradient = pileGradient(pile)
   val (washStart, washEnd, crestGlow) = when (pile) {
     Pile.HOME -> Triple(0.48f, 0.55f, 0.18f)
@@ -456,17 +455,17 @@ internal fun CardBack(
   Box(
     modifier = modifier
       .aspectRatio(CARD_ASPECT)
-      .dropShadow(CardShape, CardDropShadow)
+      .dropShadow(CardShape, cardDropShadow(cards))
       .clip(CardShape)
       .drawWithCache {
         val grain = grainBrush()
         onDrawBehind {
           drawRect(cssLinearGradient(145f, size, 0f to gradient[0], 1f to gradient[1]))
-          drawRect(cssLinearGradient(145f, size, 0f to ink.a(washStart), 1f to ink.a(washEnd)))
+          drawRect(cssLinearGradient(145f, size, 0f to cards.veil(washStart), 1f to cards.veil(washEnd)))
           drawRect(cssRadialGradient(Offset(0.5f, 0.45f), size, gold.a(crestGlow), 0.65f))
           drawRect(cssRadialGradient(Offset(0.28f, 0.18f), size, goldPale.a(0.22f), 0.55f))
-          drawRect(grain)
-          drawFaceRim()
+          drawRect(grain, alpha = cards.grainAlpha)
+          drawFaceRim(cards)
         }
       }
       .innerShadow(CardShape) {
@@ -488,7 +487,7 @@ internal fun CardBack(
         .drawBehind {
           val stroke = 1.5.dp.toPx()
           drawRoundRect(
-            color = Color.White.a(0.35f),
+            color = cards.liner,
             topLeft = Offset(stroke / 2, stroke / 2),
             size = Size(size.width - stroke, size.height - stroke),
             cornerRadius = CornerRadius(14.dp.toPx()),
@@ -500,7 +499,7 @@ internal fun CardBack(
         },
       contentAlignment = Alignment.Center
     ) {
-      ShadowedEmoji(if (pile == Pile.HOME) "house" else "city", shadowAlpha = 0.3f)
+      ShadowedEmoji(if (pile == Pile.HOME) "house" else "city", shadow = cards.shade(0.3f))
     }
   }
 }
@@ -514,12 +513,13 @@ private fun PileLabel(
   letterSpacing: TextUnit = 0.32.em
 ) {
   val dotGap = if (mini) 4.dp else 6.dp
+  val cardGold = appColors.cards.gold
   val style = TextStyle(
     fontFamily = Inter,
     fontWeight = if (foil) FontWeight.ExtraBold else FontWeight.Bold,
     fontSize = 12.sp,
     letterSpacing = if (mini) 0.06.em else letterSpacing,
-    color = gold,
+    color = cardGold,
     shadow = Shadow(gold.a(if (foil) 0.5f else 0.4f), blurRadius = 10f)
   )
   Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -539,6 +539,7 @@ private fun CardArt(
   mini: Boolean = false,
   emojiSize: Dp = 88.dp
 ) {
+  val cards = appColors.cards
   val tint = pileGradient(pile)[0]
   val artShape = if (mini) MiniArtShape else ArtShape
   val artRadius = if (mini) 6.dp else 10.dp
@@ -566,10 +567,10 @@ private fun CardArt(
         val heart = heartPath(heartTile.toPx())
         onDrawBehind {
           if (foil) {
-            drawRect(cssLinearGradient(160f, size, 0f to goldPale.a(0.15f), 1f to Color.Black.a(0.35f)))
+            drawRect(cssLinearGradient(160f, size, 0f to goldPale.a(0.15f), 1f to cards.shade(0.35f)))
             drawRect(cssRadialGradient(Offset(0.5f, 0.45f), size, goldPale.a(0.35f), 0.7f))
           } else {
-            drawRect(cssLinearGradient(160f, size, 0f to tint.a(0.2f), 1f to Color.Black.a(0.25f)))
+            drawRect(cssLinearGradient(160f, size, 0f to tint.a(0.2f), 1f to cards.shade(0.25f)))
             drawRect(cssRadialGradient(Offset(0.5f, 0.45f), size, tint.a(0.4f), 0.7f))
           }
           drawRect(stripes)
@@ -577,7 +578,7 @@ private fun CardArt(
           if (foil) drawHearts(heart, if (mini) hearts.value * 3f else hearts.value, heartTile)
           val ring = if (foil) 1.5.dp.toPx() else 1.dp.toPx()
           drawRoundRect(
-            color = gold.a(if (foil) 0.75f else 0.35f),
+            color = cards.gold.a(if (foil) 0.75f else 0.35f),
             topLeft = Offset(ring / 2, ring / 2),
             size = Size(size.width - ring, size.height - ring),
             cornerRadius = CornerRadius(artRadius.toPx() - ring / 2),
@@ -589,7 +590,7 @@ private fun CardArt(
         artShape,
         androidx.compose.ui.graphics.shadow.Shadow(
           radius = 10.dp,
-          color = Color.Black.a(if (foil) 0.4f else 0.35f),
+          color = cards.shade(if (foil) 0.4f else 0.35f),
           offset = DpOffset(0.dp, 2.dp)
         )
       ),
@@ -600,14 +601,14 @@ private fun CardArt(
       // small emoji goes without.
       EmojiImage(slug = slug, modifier = Modifier.size(36.dp))
     } else {
-      ShadowedEmoji(slug, shadowAlpha = 0.5f, size = emojiSize)
+      ShadowedEmoji(slug, shadow = cards.shade(0.5f), size = emojiSize)
     }
   }
 }
 
 /** The emoji at the web's `--icon-xl` size, with its soft drop shadow. */
 @Composable
-private fun BoxScope.ShadowedEmoji(slug: String, shadowAlpha: Float, size: Dp = 88.dp) {
+private fun BoxScope.ShadowedEmoji(slug: String, shadow: Color, size: Dp = 88.dp) {
   // Blur needs RenderEffect (Android 12); older phones get the emoji alone.
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
     EmojiImage(
@@ -617,7 +618,7 @@ private fun BoxScope.ShadowedEmoji(slug: String, shadowAlpha: Float, size: Dp = 
         .offset(y = 6.dp)
         .size(size)
         .blur(14.dp, BlurredEdgeTreatment.Unbounded),
-      colorFilter = ColorFilter.tint(Color.Black.a(shadowAlpha))
+      colorFilter = ColorFilter.tint(shadow)
     )
   }
   EmojiImage(slug = slug, modifier = Modifier.align(Alignment.Center).size(size))
@@ -627,7 +628,7 @@ private fun BoxScope.ShadowedEmoji(slug: String, shadowAlpha: Float, size: Dp = 
 @Composable
 private fun Divider(foil: Boolean, modifier: Modifier, heartSize: Dp = 16.dp, gap: Dp = 10.dp) {
   val line = Brush.horizontalGradient(
-    listOf(Color.Transparent, gold.a(if (foil) 0.8f else 0.55f), Color.Transparent)
+    listOf(Color.Transparent, appColors.cards.gold.a(if (foil) 0.8f else 0.55f), Color.Transparent)
   )
   Row(
     modifier = modifier
@@ -844,8 +845,8 @@ private fun androidx.compose.animation.core.InfiniteTransition.loopOrStill(
   )
 }
 
-/** The three inset rings of `.card-face`: gold, a dark band, then gold again. */
-private fun DrawScope.drawFaceRim(cornerRadius: Dp = 22.dp) {
+/** The three inset rings of `.card-face`: gold, a band, then gold again. */
+private fun DrawScope.drawFaceRim(cards: CardPalette, cornerRadius: Dp = 22.dp) {
   val radius = cornerRadius.toPx()
   fun ring(inset: Float, width: Float, color: Color) {
     val half = width / 2
@@ -857,9 +858,9 @@ private fun DrawScope.drawFaceRim(cornerRadius: Dp = 22.dp) {
       style = Stroke(width)
     )
   }
-  ring(0f, 1.5.dp.toPx(), gold.a(0.4f))
-  ring(1.5.dp.toPx(), 2.5.dp.toPx(), Color.Black.a(0.55f))
-  ring(4.dp.toPx(), 1.5.dp.toPx(), gold.a(0.6f))
+  ring(0f, 1.5.dp.toPx(), cards.gold.a(0.4f))
+  ring(1.5.dp.toPx(), 2.5.dp.toPx(), cards.rim)
+  ring(4.dp.toPx(), 1.5.dp.toPx(), cards.gold.a(0.6f))
 }
 
 private val FoilBorderStops = arrayOf(
@@ -872,14 +873,14 @@ private val FoilBorderStops = arrayOf(
   1f to gold
 )
 
-private fun DrawScope.drawFrame(foil: Boolean, borderClock: Float, cornerRadius: Dp = 8.dp) {
+private fun DrawScope.drawFrame(cards: CardPalette, foil: Boolean, borderClock: Float, cornerRadius: Dp = 8.dp) {
   val radius = CornerRadius(cornerRadius.toPx())
   drawRoundRect(
     Brush.verticalGradient(
-      0f to gold.a(0.04f),
+      0f to cards.gold.a(0.04f),
       0.25f to Color.Transparent,
       0.8f to Color.Transparent,
-      1f to gold.a(0.04f)
+      1f to cards.gold.a(0.04f)
     ),
     cornerRadius = radius
   )
@@ -892,10 +893,10 @@ private fun DrawScope.drawFrame(foil: Boolean, borderClock: Float, cornerRadius:
     Brush.linearGradient(*FoilBorderStops, start = start, end = start + dir * length, tileMode = TileMode.Repeated)
   } else {
     Brush.verticalGradient(
-      0f to gold.a(0.45f),
-      0.08f to gold.a(0.15f),
-      0.92f to gold.a(0.10f),
-      1f to gold.a(0.45f)
+      0f to cards.gold.a(0.45f),
+      0.08f to cards.gold.a(0.15f),
+      0.92f to cards.gold.a(0.10f),
+      1f to cards.gold.a(0.45f)
     )
   }
   drawRoundRect(

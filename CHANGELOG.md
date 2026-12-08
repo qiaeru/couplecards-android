@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The light theme now covers the cards, the piles, the draw screen and the card previews, which stayed dark until now.
+- The automatic theme, which follows the system, is the default. It also applies to anyone who had picked Dark in 1.1.0, since the app cannot tell that choice from the old default: Dark can be picked again in Settings.
+- The launch screen follows the system theme.
+
+### Fixed
+
+- In the light theme, the pile shadows are no longer cut off and the pile cards no longer show square corners.
+- In the light theme, undiscovered Collection cards are no longer near black.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added

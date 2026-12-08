@@ -34,7 +34,7 @@ import com.qiaeru.couplecards.ui.common.isShortLandscape
 import com.qiaeru.couplecards.ui.draw.ActionButton
 import com.qiaeru.couplecards.ui.draw.ActionStyle
 import com.qiaeru.couplecards.ui.draw.CardStage
-import com.qiaeru.couplecards.ui.draw.DrawBackdrop
+import com.qiaeru.couplecards.ui.draw.drawBackdrop
 import com.qiaeru.couplecards.ui.feedback.Haptics
 import com.qiaeru.couplecards.ui.pileLabel
 import kotlinx.coroutines.flow.filter
@@ -78,7 +78,7 @@ fun PreviewScreen(
   Box(
     modifier = Modifier
       .fillMaxSize()
-      .background(DrawBackdrop)
+      .background(drawBackdrop)
       .windowInsetsPadding(WindowInsets.safeDrawing)
   ) {
     val landscape = isShortLandscape()

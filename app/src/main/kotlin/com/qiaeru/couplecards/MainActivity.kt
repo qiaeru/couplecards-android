@@ -1,5 +1,6 @@
 package com.qiaeru.couplecards
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.graphics.Color
 import androidx.activity.SystemBarStyle
@@ -19,9 +20,10 @@ class MainActivity : AppCompatActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
-    // Dark bars until the stored theme is read; the nav host then picks the
-    // bar icons for the theme and the screen (see setSystemBars).
-    setSystemBars(light = false)
+    // Bars for the system theme until the stored one is read (Auto is the
+    // default); the nav host then picks them for the theme (see setSystemBars).
+    val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    setSystemBars(light = night != Configuration.UI_MODE_NIGHT_YES)
     val container = (application as CouplecardsApplication).container
     setContent {
       // Scoped to the activity: one GameViewModel shared by every screen.

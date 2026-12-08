@@ -18,13 +18,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
-private val DustColors = listOf(
-  Color(0xFFFFE2AD),
-  Color(0xFFFFD3E4),
-  Color(0xFFFFF3D6),
-  Color(0xFFFFCF8F),
-  Color(0xFFF7E6FF)
-)
 
 private val EaseIn = CubicBezierEasing(0.5f, 0f, 0.75f, 0f)
 private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
@@ -44,6 +37,9 @@ private val ShockwavePink = Color(0xFFFFB4D2).copy(alpha = 0.5f)
 internal class ParticleField(private val particleDensity: Float) {
 
   val clock = mutableLongStateOf(0L)
+
+  /** The dust colors of the current theme (`CardPalette.dust`). */
+  var dust: List<Color> = emptyList()
 
   private val random = Random(System.nanoTime())
   private val motes = ArrayList<Mote>()
@@ -99,7 +95,7 @@ internal class ParticleField(private val particleDensity: Float) {
         dy = 100 + random.nextFloat() * 160,
         size = 5 - depth * 3,
         duration = 1800 + random.nextFloat() * 1600,
-        color = DustColors.random(random)
+        color = dust.random(random)
       )
     }
   }
@@ -153,7 +149,7 @@ internal class ParticleField(private val particleDensity: Float) {
       duration = 850 + random.nextFloat() * 650,
       delay = random.nextFloat() * 150,
       opacity = (0.55f + random.nextFloat() * 0.45f - depth * 0.25f).coerceIn(0f, 1f),
-      color = DustColors.random(random)
+      color = dust.random(random)
     )
   }
 
@@ -182,7 +178,7 @@ internal class ParticleField(private val particleDensity: Float) {
       size = 3.5f - depth * 2,
       duration = 4000 + random.nextFloat() * 2500,
       opacity = 0.55f - depth * 0.3f,
-      color = DustColors.random(random)
+      color = dust.random(random)
     )
   }
 

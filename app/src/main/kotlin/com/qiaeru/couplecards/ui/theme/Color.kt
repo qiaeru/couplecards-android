@@ -51,10 +51,90 @@ fun pileGlow(pile: Pile): Color = when (pile) {
 }
 
 /**
- * The colors that change with the theme: the page, the tiles, the text and
- * the chrome (navigation, toasts, dialogs). The cards, the piles, the foil
- * and the gold stay the same in both themes: they are objects on the table,
- * not the room around them.
+ * The cards and piles of a theme: candlelit velvet in the dark one, ivory
+ * paper tinted by the pile in the light one, like the web's card tokens.
+ */
+@Immutable
+class CardPalette(
+  val home: List<Color>,
+  val outdoor: List<Color>,
+  val foil: List<Color>,
+  val title: Color,
+  val text: Color,
+  // Lines and lettering on a card; glows keep the bright [gold].
+  val gold: Color,
+  // Shadows and inner shading: black on the dark page, a soft plum on the
+  // light one, where black reads as dirt. Use [shade].
+  val shadeColor: Color,
+  val shadeScale: Float,
+  // The band between the two gold rings of a face.
+  val rim: Color,
+  // The veil over the bright pile colors: ink on the dark page, white on
+  // the light one. Use [veil].
+  val veilColor: Color,
+  val veilScale: Float,
+  val pileInk: Color,
+  val pileChip: Color,
+  val liner: Color,
+  val locked: Color,
+  val lockedMark: Color,
+  val stageEdge: Color,
+  val dust: List<Color>,
+  val grainAlpha: Float
+) {
+  fun shade(alpha: Float) = shadeColor.copy(alpha = alpha * shadeScale)
+  fun veil(alpha: Float) = veilColor.copy(alpha = alpha * veilScale)
+}
+
+val DarkCards = CardPalette(
+  home = cardHome,
+  outdoor = cardOutdoor,
+  foil = cardFoil,
+  title = cardTitle,
+  text = cardText,
+  gold = gold,
+  shadeColor = Color.Black,
+  shadeScale = 1f,
+  rim = Color.Black.copy(alpha = 0.55f),
+  veilColor = ink,
+  veilScale = 1f,
+  pileInk = Color.White,
+  pileChip = Color.Black.copy(alpha = 0.28f),
+  liner = Color.White.copy(alpha = 0.35f),
+  locked = ink,
+  lockedMark = Color.White.copy(alpha = 0.4f),
+  stageEdge = ink,
+  dust = listOf(Color(0xFFFFE2AD), Color(0xFFFFD3E4), Color(0xFFFFF3D6), Color(0xFFFFCF8F), Color(0xFFF7E6FF)),
+  grainAlpha = 1f
+)
+
+// Text on these faces keeps at least 4.5:1, the old gold included.
+val LightCards = CardPalette(
+  home = listOf(Color(0xFFFFF4EC), Color(0xFFFDE6DE), Color(0xFFFBE2E2)),
+  outdoor = listOf(Color(0xFFF3F4FF), Color(0xFFE6E9FB), Color(0xFFECE6FB)),
+  foil = listOf(Color(0xFFFFF8FD), Color(0xFFF2EAF9), Color(0xFFF8F0FF)),
+  title = Color(0xFF2B1638),
+  text = Color(0xFF47305A),
+  gold = Color(0xFF8A5A10),
+  shadeColor = Color(0xFF6B2D5C),
+  shadeScale = 0.42f,
+  rim = Color.White.copy(alpha = 0.7f),
+  veilColor = Color.White,
+  veilScale = 0.5f,
+  pileInk = Color(0xFF2B1638),
+  pileChip = Color.White.copy(alpha = 0.62f),
+  liner = Color(0xFF2B1638).copy(alpha = 0.3f),
+  locked = Color(0xFFEFDEEB),
+  lockedMark = Color(0xFF2B1638).copy(alpha = 0.55f),
+  stageEdge = Color(0xFFECD2E3),
+  // The pale dust vanishes on the light page: deeper golds and pinks.
+  dust = listOf(Color(0xFFF0B545), Color(0xFFF08BB4), Color(0xFFE9A23B), Color(0xFFD68FD6), Color(0xFFF5C46A)),
+  grainAlpha = 0.35f
+)
+
+/**
+ * The colors that change with the theme: the page, the tiles, the text, the
+ * chrome (navigation, toasts, dialogs) and the [cards].
  */
 @Immutable
 class AppColors(
@@ -76,7 +156,8 @@ class AppColors(
   val successBright: Color,
   // Washes and hairlines over the page: light on dark, dark on light.
   val wash: Color,
-  val shadowAlpha: Float
+  val shadowAlpha: Float,
+  val cards: CardPalette
 )
 
 val DarkColors = AppColors(
@@ -96,11 +177,12 @@ val DarkColors = AppColors(
   dangerBright = Color(0xFFFF6680),
   successBright = Color(0xFF4EE09A),
   wash = Color.White,
-  shadowAlpha = 1f
+  shadowAlpha = 1f,
+  cards = DarkCards
 )
 
-// A blush paper rather than a white sheet, so the dark cards keep their
-// candlelit look on it. Text colors keep at least 4.5:1 on the tiles.
+// A blush paper rather than a white sheet. Text colors keep at least 4.5:1
+// on the tiles.
 val LightColors = AppColors(
   isLight = true,
   backgroundTop = Color(0xFFFFF4F7),
@@ -118,7 +200,8 @@ val LightColors = AppColors(
   dangerBright = Color(0xFFCC3350),
   successBright = Color(0xFF16875A),
   wash = Color(0xFF2B1638),
-  shadowAlpha = 0.35f
+  shadowAlpha = 0.35f,
+  cards = LightCards
 )
 
 val LocalAppColors = staticCompositionLocalOf { DarkColors }

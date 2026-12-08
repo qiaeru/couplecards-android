@@ -76,9 +76,8 @@ import com.qiaeru.couplecards.ui.feedback.isLowEndDevice
 import com.qiaeru.couplecards.ui.feedback.rememberReducedMotion
 import com.qiaeru.couplecards.ui.theme.Inter
 import com.qiaeru.couplecards.ui.theme.accent2
-import com.qiaeru.couplecards.ui.theme.danger
+import com.qiaeru.couplecards.ui.theme.appColors
 import com.qiaeru.couplecards.ui.theme.pileGlow
-import com.qiaeru.couplecards.ui.theme.success
 import com.qiaeru.couplecards.ui.theme.violet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -146,6 +145,8 @@ internal fun CardStage(
   val density = LocalDensity.current
   val scope = rememberCoroutineScope()
   val particles = remember { ParticleField(if (isLowEndDevice) 0.5f else 1f) }
+  particles.dust = appColors.cards.dust
+  val groundShade = appColors.cards.shade(0.55f)
   val currentOnRevealed by rememberUpdatedState(onRevealed)
   val currentOnRevealStart by rememberUpdatedState(onRevealStart)
   val currentOnSwipe by rememberUpdatedState(onSwipe)
@@ -373,7 +374,7 @@ internal fun CardStage(
         scale(scaleX = w / h, scaleY = 1f, pivot = Offset(center.x, cy)) {
           drawCircle(
             Brush.radialGradient(
-              0f to Color.Black.copy(alpha = 0.55f),
+              0f to groundShade,
               0.7f to Color.Transparent,
               center = Offset(center.x, cy),
               radius = h / 2
@@ -511,14 +512,14 @@ internal fun CardStage(
       }
       SwipeLabel(
         text = stringResource(R.string.draw_swipe_ban),
-        color = danger,
+        color = appColors.dangerBright,
         angle = 14f,
         alpha = { banLabel },
         modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 20.dp)
       )
       SwipeLabel(
         text = stringResource(R.string.draw_swipe_return),
-        color = success,
+        color = appColors.successBright,
         angle = -14f,
         alpha = { returnLabel },
         modifier = Modifier.align(Alignment.TopStart).padding(top = 22.dp, start = 20.dp)

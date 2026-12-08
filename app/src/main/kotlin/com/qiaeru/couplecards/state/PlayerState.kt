@@ -22,7 +22,7 @@ data class HistoryEntry(
   val drawnAt: Long
 )
 
-/** Dark is the app's own look and the default; Auto follows the system. */
+/** Auto, the default, follows the system theme. */
 @Serializable
 enum class ThemeMode {
   @SerialName("dark")
@@ -39,7 +39,7 @@ enum class ThemeMode {
 data class Settings(
   val vibrations: Boolean = true,
   val sounds: Boolean = true,
-  val theme: ThemeMode = ThemeMode.DARK,
+  val theme: ThemeMode = ThemeMode.SYSTEM,
   val tutorialSeen: Boolean = false
 )
 
