@@ -114,8 +114,14 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
   }
 
   // Leaving a screen dismisses its message, like the web app does on navigation.
-  fun switchTab(key: NavKey) {
+  // The draw toasts are not caught by it: they arrive once the store is written,
+  // after the draw screen has left.
+  fun dismissToast() {
     snackbarHostState.currentSnackbarData?.dismiss()
+  }
+
+  fun switchTab(key: NavKey) {
+    dismissToast()
     backStack.clear()
     backStack.add(Home)
     backStack.add(key)
@@ -124,10 +130,14 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
   // Leaves [key] only if it is still on top: a second tap on a closing
   // screen must not pop the one under it.
   fun leave(key: NavKey) {
-    if (backStack.lastOrNull() == key) backStack.removeLastOrNull()
+    if (backStack.lastOrNull() == key) {
+      dismissToast()
+      backStack.removeLastOrNull()
+    }
   }
 
   fun popToHome() {
+    dismissToast()
     while (backStack.lastOrNull() != null && backStack.last() != Home) {
       backStack.removeLastOrNull()
     }
@@ -139,7 +149,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
   // from Settings.
   var tutorialOpen by rememberSaveable { mutableStateOf(false) }
   fun openTutorial() {
-    snackbarHostState.currentSnackbarData?.dismiss()
+    dismissToast()
     popToHome()
     tutorialOpen = true
   }
@@ -154,7 +164,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
 
   val tabs = listOf(
     NavTab(stringResource(R.string.nav_home), R.drawable.ic_nav_home, current == Home && !tutorialOpen) {
-      snackbarHostState.currentSnackbarData?.dismiss()
+      dismissToast()
       popToHome()
     },
     NavTab(stringResource(R.string.collection_title), R.drawable.ic_nav_collection, current is Collection) {
@@ -194,7 +204,10 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
         ) { innerPadding ->
           NavDisplay(
             backStack = backStack,
-            onBack = { backStack.removeLastOrNull() },
+            onBack = {
+              dismissToast()
+              backStack.removeLastOrNull()
+            },
             modifier = Modifier.fillMaxSize(),
             entryProvider = entryProvider {
               entry<Home> {
@@ -202,10 +215,13 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
                   HomeScreen(
                     viewModel = viewModel,
                     onOpenDraw = { pile ->
-                      snackbarHostState.currentSnackbarData?.dismiss()
+                      dismissToast()
                       backStack.add(Draw(pile))
                     },
-                    onOpenBannedCollection = { backStack.add(Collection(filter = "banned")) },
+                    onOpenBannedCollection = {
+                      dismissToast()
+                      backStack.add(Collection(filter = "banned"))
+                    },
                     onEmptyPile = { showToast(emptyPileMessage) }
                   )
                 }
