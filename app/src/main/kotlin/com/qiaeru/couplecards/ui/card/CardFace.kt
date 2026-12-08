@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -116,7 +115,6 @@ import kotlin.random.Random
 const val CARD_ASPECT = 0.68f
 
 internal val CardShape = RoundedCornerShape(22.dp)
-private val FrameShape = RoundedCornerShape(8.dp)
 private val ArtShape = RoundedCornerShape(10.dp)
 
 private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
@@ -685,8 +683,8 @@ private val SparkleColor = Color(0xFFFFF5D0)
 
 @Composable
 private fun Sparkles(clock: State<Float>, reduced: Boolean) {
+  val star = remember { starPath() }
   Canvas(Modifier.fillMaxSize()) {
-    val star = starPath()
     for (spot in SparkleSpots) {
       val s = spot.sizeDp.dp.toPx()
       val left = if (spot.fromRight) size.width * (1f - spot.x) - s else size.width * spot.x
@@ -727,6 +725,24 @@ private fun Sparkles(clock: State<Float>, reduced: Boolean) {
   }
 }
 
+private val ShineStops = arrayOf(
+  0f to Color.Transparent,
+  0.28f to Color.White.a(0.05f),
+  0.44f to goldPale.a(0.14f),
+  0.5f to gold.a(0.30f),
+  0.56f to goldPale.a(0.14f),
+  0.72f to Color.White.a(0.05f),
+  1f to Color.Transparent
+)
+
+private val StreakStops = arrayOf(
+  0f to Color.Transparent,
+  0.45f to Color.White.a(0.28f),
+  0.5f to goldPale.a(0.5f),
+  0.55f to Color.White.a(0.28f),
+  1f to Color.Transparent
+)
+
 /** The idle glint that sweeps across the face every 6.5 seconds. */
 @Composable
 private fun BoxScope.Shine(progress: State<Float>, holoAlpha: () -> Float) {
@@ -741,15 +757,7 @@ private fun BoxScope.Shine(progress: State<Float>, holoAlpha: () -> Float) {
       bandWidth = bandWidth,
       lean = SKEW_14,
       alpha = alpha,
-      stops = arrayOf(
-        0f to Color.Transparent,
-        0.28f to Color.White.a(0.05f),
-        0.44f to goldPale.a(0.14f),
-        0.5f to gold.a(0.30f),
-        0.56f to goldPale.a(0.14f),
-        0.72f to Color.White.a(0.05f),
-        1f to Color.Transparent
-      )
+      stops = ShineStops
     )
   }
 }
@@ -766,13 +774,7 @@ private fun BoxScope.Streak(progress: () -> Float) {
       bandWidth = bandWidth,
       lean = SKEW_12,
       alpha = 1f,
-      stops = arrayOf(
-        0f to Color.Transparent,
-        0.45f to Color.White.a(0.28f),
-        0.5f to goldPale.a(0.5f),
-        0.55f to Color.White.a(0.28f),
-        1f to Color.Transparent
-      ),
+      stops = StreakStops,
       screen = false
     )
   }
