@@ -25,17 +25,30 @@ class PlayerStateRepository(
 
   suspend fun addHistory(cardId: String, action: HistoryAction): HistoryEntry {
     val entry = HistoryEntry(id = newId(), cardId = cardId, action = action, drawnAt = clock())
+    dataStore.updateData { state -> state.withEntry(entry) }
+    return entry
+  }
+
+  /** Bans a drawn card and logs it in one write, so neither can exist without the other. */
+  suspend fun banDrawn(cardId: String): HistoryEntry {
+    val now = clock()
+    val entry = HistoryEntry(id = newId(), cardId = cardId, action = HistoryAction.BANNED, drawnAt = now)
     dataStore.updateData { state ->
-      state.copy(history = (listOf(entry) + state.history).take(HISTORY_CAP))
+      val bans = if (cardId in state.bans) state.bans else state.bans + (cardId to now)
+      state.withEntry(entry).copy(bans = bans)
     }
     return entry
   }
 
-  suspend fun removeHistory(entryId: String) {
+  /** Undoes [banDrawn]: lifts the ban and drops its history entry in one write. */
+  suspend fun undoBanDrawn(cardId: String, entryId: String) {
     dataStore.updateData { state ->
-      state.copy(history = state.history.filterNot { it.id == entryId })
+      state.copy(bans = state.bans - cardId, history = state.history.filterNot { it.id == entryId })
     }
   }
+
+  private fun PlayerState.withEntry(entry: HistoryEntry) =
+    copy(history = (listOf(entry) + history).take(HISTORY_CAP))
 
   suspend fun setVibrations(enabled: Boolean) {
     dataStore.updateData { state ->

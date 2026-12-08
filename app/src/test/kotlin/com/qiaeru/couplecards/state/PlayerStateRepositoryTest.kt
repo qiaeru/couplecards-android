@@ -71,16 +71,30 @@ class PlayerStateRepositoryTest {
   }
 
   @Test
-  fun removeHistoryDeletesOnlyThatEntry() = runTest {
+  fun banDrawnBansAndLogsInOneWrite() = runTest {
+    var counter = 0
+    val repository = repository(clock = { 5_000L }, newId = { "id-${++counter}" })
+
+    val entry = repository.banDrawn("card-a")
+
+    val state = repository.state.first()
+    assertEquals(mapOf("card-a" to 5_000L), state.bans)
+    assertEquals(listOf(entry), state.history)
+    assertEquals(HistoryAction.BANNED, entry.action)
+  }
+
+  @Test
+  fun undoBanDrawnLiftsTheBanAndDropsOnlyItsEntry() = runTest {
     var counter = 0
     val repository = repository(newId = { "id-${++counter}" })
     repository.addHistory("card-a", HistoryAction.RETURNED)
-    val second = repository.addHistory("card-b", HistoryAction.RETURNED)
+    val entry = repository.banDrawn("card-b")
 
-    repository.removeHistory(second.id)
+    repository.undoBanDrawn("card-b", entry.id)
 
-    val history = repository.state.first().history
-    assertEquals(listOf("id-1"), history.map { it.id })
+    val state = repository.state.first()
+    assertTrue(state.bans.isEmpty())
+    assertEquals(listOf("id-1"), state.history.map { it.id })
   }
 
   @Test

@@ -184,8 +184,7 @@ class GameViewModelTest {
   @Test
   fun resetDataClearsBansAndHistoryButKeepsSettings() = runTest {
     val viewModel = viewModel()
-    repository.ban("home-a")
-    repository.addHistory("home-a", HistoryAction.BANNED)
+    repository.banDrawn("home-a")
     viewModel.setVibrations(false)
 
     viewModel.resetData()

@@ -112,8 +112,7 @@ class GameViewModel(
     val card = mutableCurrentCard.value ?: return
     mutableCurrentCard.value = null
     viewModelScope.launch {
-      repository.ban(card.id)
-      val entry = repository.addHistory(card.id, HistoryAction.BANNED)
+      val entry = repository.banDrawn(card.id)
       drawChannel.trySend(DrawEvent.Banned(card.id, entry.id))
     }
   }
@@ -131,8 +130,7 @@ class GameViewModel(
 
   fun undoBan(event: DrawEvent.Banned) {
     viewModelScope.launch {
-      repository.unban(event.cardId)
-      repository.removeHistory(event.entryId)
+      repository.undoBanDrawn(event.cardId, event.entryId)
     }
   }
 
