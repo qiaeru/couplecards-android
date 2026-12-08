@@ -35,8 +35,6 @@ val goldPale = Color(0xFFFFE2AD)
 val violet = Color(0xFF9B7AFF)
 val accent2 = Color(0xFFF49CC5)
 val foil4 = Color(0xFFB3F5C5)
-val danger = Color(0xFFFF6680)
-val success = Color(0xFF4EE09A)
 val cardTitle = Color(0xFFFFF7E2)
 val cardText = Color(0xFFE8DCFF)
 
