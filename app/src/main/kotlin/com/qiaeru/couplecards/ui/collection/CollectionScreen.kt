@@ -364,6 +364,8 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
 private fun ClearSearchButton(onClick: () -> Unit) {
   val clearLabel = stringResource(R.string.collection_search_clear)
   Box(
+    // 40 dp keeps the 44 dp pill from growing; Compose still extends the
+    // touch area to 48 dp.
     modifier = Modifier
       .size(40.dp)
       .clip(CircleShape)
@@ -371,7 +373,7 @@ private fun ClearSearchButton(onClick: () -> Unit) {
       .semantics { contentDescription = clearLabel },
     contentAlignment = Alignment.Center
   ) {
-    Text("\u00D7", style = TextStyle(fontSize = 20.sp, color = TextSoft))
+    Text("\u00D7", modifier = Modifier.clearAndSetSemantics {}, style = TextStyle(fontSize = 20.sp, color = TextSoft))
   }
 }
 
@@ -532,12 +534,14 @@ private fun Modifier.freshRing(pulse: Animatable<Float, *>, reduced: Boolean): M
     }
   }
 
+private val RingEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
+
 /** 0 at the start and end of each 2.2 s cycle, 1 in the middle, eased. */
 private fun ringPhase(pulse: Float, reduced: Boolean): Float {
   if (reduced) return 0f
   val t = pulse % 1f
   val tri = if (t < 0.5f) t * 2f else (1f - t) * 2f
-  return CubicBezierEasing(0.42f, 0f, 0.58f, 1f).transform(tri)
+  return RingEasing.transform(tri)
 }
 
 /** `filter: saturate(amount)` through a color matrix layer. */

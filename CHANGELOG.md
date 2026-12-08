@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The Collection search ignores accents: "ete" finds "été".
 - Home, the draw screen, History and the Collection do less work on each frame, which saves battery.
 
+### Fixed
+
+- TalkBack no longer reads the cross of the Collection search clear button on top of its name.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added
