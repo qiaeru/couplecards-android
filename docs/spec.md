@@ -76,7 +76,7 @@ The look is the product: the ornate card with its frame, the foil shimmer on rar
 - Kotlin, Jetpack Compose, Material 3 as a base, heavily themed.
 - Navigation 3.
 - State: one JSON document through DataStore with kotlinx.serialization.
-- Per-app language: AppCompat 1.7 `setApplicationLocales` with `autoStoreLocales`.
+- Per-app language: AppCompat (1.7 or later) `setApplicationLocales` with `autoStoreLocales`.
 - minSdk 26, targetSdk 37. R8 enabled on release.
 - Tests: JUnit for the draw rules and the state store, Compose UI tests for the main flows.
 

@@ -35,8 +35,8 @@ class SoundSynthTest {
 
   @Test
   fun soundsAreNotSilent() {
-    // Threshold from the spec's voice peak times the 0.35 master gain. redraw
-    // tops out at 0.22 * 0.35 * 32767 ~= 2521, below the 3000 used elsewhere.
+    // Threshold from SoundSynth's voice peaks times the 0.35 master gain. redraw
+    // tops out at 0.22 * 0.35 * 32767 ~= 2523, below the 3000 used elsewhere.
     assertNotSilent(SoundSynth.draw(), 3000)
     assertNotSilent(SoundSynth.reveal(false), 3000)
     assertNotSilent(SoundSynth.reveal(true), 3000)
