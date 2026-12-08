@@ -78,7 +78,7 @@ fun HistoryScreen(
   }
   val filter by viewModel.historyFilter.collectAsStateWithLifecycle()
   val history = uiState.playerState.history
-  val entries = filterHistory(history, filter, uiState.cardsById)
+  val entries = remember(history, filter, uiState.cardsById) { filterHistory(history, filter, uiState.cardsById) }
   val locales = LocalConfiguration.current.locales
   val locale = if (locales.size() > 0) locales[0] else Locale.ENGLISH
   val zone = ZoneId.systemDefault()
@@ -137,6 +137,7 @@ fun HistoryScreen(
         return@Column
       }
       // A new filter remounts the rows, so they stagger in again as on the web.
+      val groups = remember(entries, zone) { groupHistory(entries, ZonedDateTime.now(zone)) }
       key(filter) {
         LazyColumn(
           modifier = Modifier
@@ -145,7 +146,6 @@ fun HistoryScreen(
           contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
           verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-          val groups = groupHistory(entries, ZonedDateTime.now(zone))
           var stagger = 0
           groups.forEachIndexed { groupIndex, (group, groupEntries) ->
             item(key = "header-${group.name}") {

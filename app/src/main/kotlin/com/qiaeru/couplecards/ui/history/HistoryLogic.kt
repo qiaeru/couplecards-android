@@ -46,5 +46,5 @@ fun groupHistory(
     }
     groups.getOrPut(group) { mutableListOf() }.add(entry)
   }
-  return groups.map { (group, groupEntries) -> group to groupEntries }
+  return groups.toList()
 }
