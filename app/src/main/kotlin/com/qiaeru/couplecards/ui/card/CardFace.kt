@@ -217,8 +217,11 @@ internal fun CardFront(
       .clip(CardShape)
       .drawWithCache {
         val grain = grainBrush()
+        val layers = faceLayers(cards, pile, foil, size)
+        val foilBand = if (foil) foilBandBrush(size) else null
         onDrawBehind {
-          drawFaceBackground(cards, pile, foil, band.value)
+          for (layer in layers) drawRect(layer)
+          if (foilBand != null) drawFoilBand(foilBand, band.value)
           drawRect(grain, alpha = cards.grainAlpha)
           drawFaceRim(cards)
         }
@@ -323,33 +326,43 @@ internal fun CardFront(
   }
 }
 
-/** The face behind the frame: the pile's dusk gradient, or the foil band at [band] (0 to 1). */
-private fun DrawScope.drawFaceBackground(cards: CardPalette, pile: Pile, foil: Boolean, band: Float) {
+/**
+ * The face behind the frame: the pile's dusk gradient, or the foil base that
+ * [foilBandBrush] then covers. Depends on the size only, so it is cached.
+ */
+private fun faceLayers(cards: CardPalette, pile: Pile, foil: Boolean, size: Size): List<Brush> {
   if (foil) {
-    drawRect(cssLinearGradient(160f, size, 0f to cards.foil[0], 0.6f to cards.foil[1], 1f to cards.foil[2]))
-    val w = size.width * 2f
-    val shift = -band * w
-    drawRect(
-      Brush.horizontalGradient(
-        0f to homePileGradient[1].a(0.4f),
-        0.2f to gold.a(0.4f),
-        0.4f to foil4.a(0.4f),
-        0.6f to outdoorPileGradient[0].a(0.4f),
-        0.8f to violet.a(0.4f),
-        1f to homePileGradient[1].a(0.4f),
-        startX = shift,
-        endX = shift + w,
-        tileMode = TileMode.Repeated
-      )
-    )
-  } else {
-    val (base, warm, cool) = when (pile) {
-      Pile.HOME -> Triple(cards.home, homePileGradient[0].a(0.32f), homePileGradient[1].a(0.22f))
-      Pile.OUTDOOR -> Triple(cards.outdoor, outdoorPileGradient[0].a(0.30f), violet.a(0.22f))
-    }
-    drawRect(cssLinearGradient(160f, size, 0f to base[0], 0.55f to base[1], 1f to base[2]))
-    drawRect(cssRadialGradient(Offset(0.3f, 0f), size, warm, 0.6f))
-    drawRect(cssRadialGradient(Offset(0.8f, 1f), size, cool, 0.6f))
+    return listOf(cssLinearGradient(160f, size, 0f to cards.foil[0], 0.6f to cards.foil[1], 1f to cards.foil[2]))
+  }
+  val (base, warm, cool) = when (pile) {
+    Pile.HOME -> Triple(cards.home, homePileGradient[0].a(0.32f), homePileGradient[1].a(0.22f))
+    Pile.OUTDOOR -> Triple(cards.outdoor, outdoorPileGradient[0].a(0.30f), violet.a(0.22f))
+  }
+  return listOf(
+    cssLinearGradient(160f, size, 0f to base[0], 0.55f to base[1], 1f to base[2]),
+    cssRadialGradient(Offset(0.3f, 0f), size, warm, 0.6f),
+    cssRadialGradient(Offset(0.8f, 1f), size, cool, 0.6f)
+  )
+}
+
+/** The foil's iridescent band, twice the card wide and repeating. */
+private fun foilBandBrush(size: Size): Brush = Brush.horizontalGradient(
+  0f to homePileGradient[1].a(0.4f),
+  0.2f to gold.a(0.4f),
+  0.4f to foil4.a(0.4f),
+  0.6f to outdoorPileGradient[0].a(0.4f),
+  0.8f to violet.a(0.4f),
+  1f to homePileGradient[1].a(0.4f),
+  startX = 0f,
+  endX = size.width * 2f,
+  tileMode = TileMode.Repeated
+)
+
+/** Draws the cached [brush] slid left by [band] (0 to 1) of its length. */
+private fun DrawScope.drawFoilBand(brush: Brush, band: Float) {
+  val shift = -band * size.width * 2f
+  translate(left = shift) {
+    drawRect(brush, topLeft = Offset(-shift, 0f), size = size)
   }
 }
 
@@ -369,8 +382,11 @@ internal fun MiniCardFront(card: Card, label: String, title: String, modifier: M
       .clip(MiniCardShape)
       .drawWithCache {
         val grain = grainBrush()
+        val layers = faceLayers(cards, card.pile, foil, size)
+        val foilBand = if (foil) foilBandBrush(size) else null
         onDrawBehind {
-          drawFaceBackground(cards, card.pile, foil, 0f)
+          for (layer in layers) drawRect(layer)
+          if (foilBand != null) drawRect(foilBand)
           drawRect(grain, alpha = cards.grainAlpha)
           drawFaceRim(cards, 12.dp)
         }
@@ -459,11 +475,14 @@ internal fun CardBack(
       .clip(CardShape)
       .drawWithCache {
         val grain = grainBrush()
+        val layers = listOf(
+          cssLinearGradient(145f, size, 0f to gradient[0], 1f to gradient[1]),
+          cssLinearGradient(145f, size, 0f to cards.veil(washStart), 1f to cards.veil(washEnd)),
+          cssRadialGradient(Offset(0.5f, 0.45f), size, gold.a(crestGlow), 0.65f),
+          cssRadialGradient(Offset(0.28f, 0.18f), size, goldPale.a(0.22f), 0.55f)
+        )
         onDrawBehind {
-          drawRect(cssLinearGradient(145f, size, 0f to gradient[0], 1f to gradient[1]))
-          drawRect(cssLinearGradient(145f, size, 0f to cards.veil(washStart), 1f to cards.veil(washEnd)))
-          drawRect(cssRadialGradient(Offset(0.5f, 0.45f), size, gold.a(crestGlow), 0.65f))
-          drawRect(cssRadialGradient(Offset(0.28f, 0.18f), size, goldPale.a(0.22f), 0.55f))
+          for (layer in layers) drawRect(layer)
           drawRect(grain, alpha = cards.grainAlpha)
           drawFaceRim(cards)
         }
@@ -565,14 +584,15 @@ private fun CardArt(
         )
         val heartTile = if (mini) MiniHeartTile else 44.dp
         val heart = heartPath(heartTile.toPx())
+        val wash = if (foil) {
+          cssLinearGradient(160f, size, 0f to goldPale.a(0.15f), 1f to cards.shade(0.35f))
+        } else {
+          cssLinearGradient(160f, size, 0f to tint.a(0.2f), 1f to cards.shade(0.25f))
+        }
+        val glow = cssRadialGradient(Offset(0.5f, 0.45f), size, if (foil) goldPale.a(0.35f) else tint.a(0.4f), 0.7f)
         onDrawBehind {
-          if (foil) {
-            drawRect(cssLinearGradient(160f, size, 0f to goldPale.a(0.15f), 1f to cards.shade(0.35f)))
-            drawRect(cssRadialGradient(Offset(0.5f, 0.45f), size, goldPale.a(0.35f), 0.7f))
-          } else {
-            drawRect(cssLinearGradient(160f, size, 0f to tint.a(0.2f), 1f to cards.shade(0.25f)))
-            drawRect(cssRadialGradient(Offset(0.5f, 0.45f), size, tint.a(0.4f), 0.7f))
-          }
+          drawRect(wash)
+          drawRect(glow)
           drawRect(stripes)
           // The mini layer travels nine tiles by six in its loop, the full one three by two.
           if (foil) drawHearts(heart, if (mini) hearts.value * 3f else hearts.value, heartTile)

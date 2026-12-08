@@ -267,8 +267,8 @@ private fun PileStack(
     animationSpec = infiniteRepeatable(tween(3_500, easing = CssEaseInOut), RepeatMode.Reverse),
     label = "idle3"
   )
-  // stack-idle-2 runs half a cycle behind stack-idle-3.
-  val idle2 = 1f - idle3
+  // stack-idle-2 runs half a cycle behind stack-idle-3. Both are read in the
+  // layers only, so the endless loop never recomposes the pile.
 
   // Pop the count when it changes, like `count-pop`.
   val pop = remember { Animatable(1f) }
@@ -287,18 +287,14 @@ private fun PileStack(
       .graphicsLayer {
         // pile-launch: swells and tips, then flies up and fades.
         val p = launch.value
-        val (s, r, ty, a) = if (p <= 0.4f) {
-          val k = p / 0.4f
-          listOf(1f + 0.1f * k, -3f * k, 0f, 1f)
-        } else {
-          val k = (p - 0.4f) / 0.6f
-          listOf(1.1f + 0.2f * k, -3f - 2f * k, -12f * k, 1f - k)
-        }
+        val swell = p <= 0.4f
+        val k = if (swell) p / 0.4f else (p - 0.4f) / 0.6f
+        val s = if (swell) 1f + 0.1f * k else 1.1f + 0.2f * k
         scaleX = s * pressScale
         scaleY = s * pressScale
-        rotationZ = r
-        translationY = ty.dp.toPx()
-        alpha = if (count.isEmpty) 0.7f else a
+        rotationZ = if (swell) -3f * k else -3f - 2f * k
+        translationY = if (swell) 0f else (-12f * k).dp.toPx()
+        alpha = if (count.isEmpty) 0.7f else if (swell) 1f else 1f - k
         // Fades each drawing rather than an offscreen copy of the pile, which
         // would be cut to the layer's rectangle and clip the soft shadows.
         compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -342,6 +338,7 @@ private fun PileStack(
         .matchParentSize()
         .padding(start = 14.dp, top = 6.dp, end = 10.dp, bottom = 8.dp)
         .graphicsLayer {
+          val idle2 = 1f - idle3
           rotationZ = 3f + (if (reduced) 0f else 1.5f * idle2)
           translationY = if (reduced) 0f else -2.dp.toPx() * idle2
           alpha = 0.92f
@@ -447,11 +444,14 @@ private fun StackCard(
       .clip(StackShape)
       .drawWithCache {
         val grain = grainBrush()
+        val layers = listOf(
+          cssLinearGradient(145f, size, 0f to gradient[0], 1f to gradient[1]),
+          cssLinearGradient(145f, size, 0f to cards.veil(washStart), 1f to cards.veil(washEnd)),
+          cssRadialGradient(Offset(0.5f, 0.45f), size, gold.copy(alpha = crestGlow), 0.65f),
+          cssRadialGradient(Offset(0.28f, 0.18f), size, goldPale.copy(alpha = 0.22f), 0.55f)
+        )
         onDrawBehind {
-          drawRect(cssLinearGradient(145f, size, 0f to gradient[0], 1f to gradient[1]))
-          drawRect(cssLinearGradient(145f, size, 0f to cards.veil(washStart), 1f to cards.veil(washEnd)))
-          drawRect(cssRadialGradient(Offset(0.5f, 0.45f), size, gold.copy(alpha = crestGlow), 0.65f))
-          drawRect(cssRadialGradient(Offset(0.28f, 0.18f), size, goldPale.copy(alpha = 0.22f), 0.55f))
+          for (layer in layers) drawRect(layer)
           drawRect(grain, alpha = 0.6f * cards.grainAlpha)
           if (dim) drawRect(Color.Black.copy(alpha = 0.45f))
         }

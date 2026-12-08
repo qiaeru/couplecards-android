@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -49,9 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -178,6 +177,9 @@ internal fun CardStage(
   var dragging by remember { mutableStateOf(false) }
   var returnJob by remember { mutableStateOf<Job?>(null) }
   val holoAlpha by animateFloatAsState(if (holoOn) 1f else 0f, tween(300), label = "holo")
+  // Read in composition to swap the back for the face: only the crossing of
+  // the edge must recompose the stage, not every frame of the flip.
+  val showFace by remember { computedStateOf { turn.value > 90f } }
 
   LaunchedEffect(Unit) {
     while (isActive) withFrameMillis { particles.tick(it) }
@@ -490,7 +492,7 @@ internal fun CardStage(
           }
           .drawBehind { drawHalo(card.pile, heartbeat.value, reduced) }
       ) {
-        if (turn.value <= 90f) {
+        if (!showFace) {
           CardBack(card.pile, Modifier.fillMaxSize(), edgeLight = { if (reduced) 0f else edge.value })
         } else {
           CardFront(
@@ -563,19 +565,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHalo(pile: Pile
   val inset = 20.dp.toPx()
   val w = (size.width + 2 * inset) * scale
   val h = (size.height + 2 * inset) * scale
-  val left = (size.width - w) / 2
-  val top = (size.height - h) / 2
-  val oval = Path().apply { addOval(androidx.compose.ui.geometry.Rect(left, top, left + w, top + h)) }
   val center = Offset(size.width / 2, size.height / 2)
   val reach = kotlin.math.hypot(w / 2, h / 2)
-  clipPath(oval) {
-    drawRect(
-      Brush.radialGradient(0f to color, 0.65f to Color.Transparent, center = center, radius = reach),
-      topLeft = Offset(left, top),
-      size = Size(w, h),
-      alpha = opacity
-    )
-  }
+  drawOval(
+    Brush.radialGradient(0f to color, 0.65f to Color.Transparent, center = center, radius = reach),
+    topLeft = Offset((size.width - w) / 2, (size.height - h) / 2),
+    size = Size(w, h),
+    alpha = opacity
+  )
 }
 
 private val HeartbeatKeys = floatArrayOf(0f, 0.08f, 0.18f, 0.28f, 0.38f, 1f)

@@ -6,10 +6,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.scale
@@ -49,28 +50,38 @@ fun AppBackground(modifier: Modifier = Modifier) {
   val backgroundTop = colors.backgroundTop
   val backgroundBottom = colors.backgroundBottom
   val surfaceVariant = colors.backgroundGlow
-  Canvas(modifier.fillMaxSize()) {
-    drawRect(backgroundTop)
-    // Both layers overflow the screen by 10 % on each side, like `inset: -10%`.
-    val layer = Size(size.width * 1.2f, size.height * 1.2f)
-    val origin = Offset(-size.width * 0.1f, -size.height * 0.1f)
+  Spacer(
+    modifier.fillMaxSize().drawWithCache {
+      // Both layers overflow the screen by 10 % on each side, like `inset: -10%`.
+      // Their gradients depend on the size only: built once, then moved.
+      val layer = Size(size.width * 1.2f, size.height * 1.2f)
+      val origin = Offset(-size.width * 0.1f, -size.height * 0.1f)
+      val base = cssLinearGradient(160f, layer, 0f to backgroundTop, 1f to backgroundBottom)
+      val topGlow = cssRadialGradient(Offset(0.05f, 0.05f), layer, surfaceVariant, 0.45f)
+      val bottomGlow = cssRadialGradient(Offset(0.95f, 0.95f), layer, backgroundBottom, 0.45f)
+      val pinkHaze = cssRadialGradient(Offset(0.25f, 0.3f), layer, accent2.copy(alpha = 0.13f), 0.45f)
+      val violetHaze = cssRadialGradient(Offset(0.75f, 0.7f), layer, violet.copy(alpha = 0.11f), 0.45f)
+      onDrawBehind {
+        drawRect(backgroundTop)
 
-    val s = if (reduced) 0.5f else shimmer.value
-    translate(origin.x + layer.width * (0.03f - 0.06f * s), origin.y + layer.height * (0.02f - 0.04f * s)) {
-      drawRect(cssLinearGradient(160f, layer, 0f to backgroundTop, 1f to backgroundBottom), size = layer)
-      drawRect(cssRadialGradient(Offset(0.05f, 0.05f), layer, surfaceVariant, 0.45f), size = layer)
-      drawRect(cssRadialGradient(Offset(0.95f, 0.95f), layer, backgroundBottom, 0.45f), size = layer)
-    }
+        val s = if (reduced) 0.5f else shimmer.value
+        translate(origin.x + layer.width * (0.03f - 0.06f * s), origin.y + layer.height * (0.02f - 0.04f * s)) {
+          drawRect(base, size = layer)
+          drawRect(topGlow, size = layer)
+          drawRect(bottomGlow, size = layer)
+        }
 
-    val d = if (reduced) 0.5f else drift.value
-    val dx = (-55f + 110f * d).dp.toPx()
-    val dy = (-35f + 70f * d).dp.toPx()
-    val grow = 1f + 0.08f * d
-    translate(origin.x + dx, origin.y + dy) {
-      scale(grow, grow, Offset(layer.width / 2, layer.height / 2)) {
-        drawRect(cssRadialGradient(Offset(0.25f, 0.3f), layer, accent2.copy(alpha = 0.13f), 0.45f), size = layer)
-        drawRect(cssRadialGradient(Offset(0.75f, 0.7f), layer, violet.copy(alpha = 0.11f), 0.45f), size = layer)
+        val d = if (reduced) 0.5f else drift.value
+        val dx = (-55f + 110f * d).dp.toPx()
+        val dy = (-35f + 70f * d).dp.toPx()
+        val grow = 1f + 0.08f * d
+        translate(origin.x + dx, origin.y + dy) {
+          scale(grow, grow, Offset(layer.width / 2, layer.height / 2)) {
+            drawRect(pinkHaze, size = layer)
+            drawRect(violetHaze, size = layer)
+          }
+        }
       }
     }
-  }
+  )
 }

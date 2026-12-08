@@ -42,13 +42,16 @@ class GameViewModel(
 
   data class GameUiState(
     val cards: List<Card>,
+    val cardsById: Map<String, Card>,
     val playerState: PlayerState,
     val loaded: Boolean
   ) {
     val bannedIds: Set<String> get() = playerState.bans.keys
-    val cardsById: Map<String, Card> get() = cards.associateBy { it.id }
-    val pileCounts: Map<Pile, PileCount> get() = pileCounts(cards, bannedIds)
+    val pileCounts: Map<Pile, PileCount> by lazy { pileCounts(cards, bannedIds) }
   }
+
+  // The deck never changes, so its index is built once for every state.
+  private val cardsById = deck.associateBy { it.id }
 
   // Null until the stored state has been read once: drawing from an empty
   // default state could hand out a banned card right after launch.
@@ -68,12 +71,15 @@ class GameViewModel(
   val drawEvents: Flow<DrawEvent> = drawChannel.receiveAsFlow()
 
   val uiState: StateFlow<GameUiState> = latestState
-    .map { GameUiState(cards = deck, playerState = it ?: PlayerState(), loaded = it != null) }
+    .map { uiStateFor(it) }
     .stateIn(
       scope = viewModelScope,
       started = SharingStarted.WhileSubscribed(5_000),
-      initialValue = GameUiState(cards = deck, playerState = PlayerState(), loaded = false)
+      initialValue = uiStateFor(null)
     )
+
+  private fun uiStateFor(state: PlayerState?) =
+    GameUiState(cards = deck, cardsById = cardsById, playerState = state ?: PlayerState(), loaded = state != null)
 
   init {
     viewModelScope.launch {
@@ -87,7 +93,7 @@ class GameViewModel(
   }
 
   private fun drawFrom(state: PlayerState, pile: Pile): Boolean {
-    val recentIds = recentCardIds(pile, state.history, deck.associateBy { it.id })
+    val recentIds = recentCardIds(pile, state.history, cardsById)
     val card = drawCard(pile, deck, state.bans.keys, recentIds, random) ?: return false
     mutableCurrentCard.value = card
     return true

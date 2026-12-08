@@ -3,7 +3,6 @@ package com.qiaeru.couplecards.ui.draw
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.Lifecycle
@@ -39,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -141,14 +141,20 @@ fun DrawScreen(
 
   // Back to Home after 30 minutes without a touch, as on the web. The count
   // only runs while the app is in the foreground, and restarts on return.
-  var lastTouch by remember { mutableLongStateOf(0L) }
+  // A plain holder, not Compose state: a touch must not recompose the screen.
+  val lastTouch = remember { longArrayOf(0L) }
   val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
   val foreground = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
-  LaunchedEffect(lastTouch, foreground) {
-    if (foreground) {
-      delay(INACTIVITY_MS)
-      onInactive()
+  val currentOnInactive by rememberUpdatedState(onInactive)
+  LaunchedEffect(foreground) {
+    if (!foreground) return@LaunchedEffect
+    lastTouch[0] = SystemClock.uptimeMillis()
+    while (true) {
+      val left = lastTouch[0] + INACTIVITY_MS - SystemClock.uptimeMillis()
+      if (left <= 0) break
+      delay(left)
     }
+    currentOnInactive()
   }
 
   // A process death can restore this screen without a card to show.
@@ -198,8 +204,7 @@ fun DrawScreen(
         awaitPointerEventScope {
           while (true) {
             awaitPointerEvent(PointerEventPass.Initial)
-            val now = SystemClock.uptimeMillis()
-            if (now - lastTouch > 500) lastTouch = now
+            lastTouch[0] = SystemClock.uptimeMillis()
           }
         }
       }
