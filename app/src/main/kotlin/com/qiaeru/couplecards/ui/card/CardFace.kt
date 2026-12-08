@@ -184,11 +184,14 @@ internal fun CardFront(
   )
 
   val cascadeClock = remember(card.id) { Animatable(if (cascade) 0f else CASCADE_END) }
+  // The draw composes the face mid-flip, before it turns cascade on: the clock
+  // waits at 0 while the text is hidden, or the cascade would start finished.
   LaunchedEffect(card.id, textShown, cascade) {
-    if (textShown && cascade && !reduced) {
-      cascadeClock.animateTo(CASCADE_END, tween(CASCADE_END.toInt(), easing = LinearEasing))
-    } else {
-      cascadeClock.snapTo(CASCADE_END)
+    when {
+      textShown && cascade && !reduced ->
+        cascadeClock.animateTo(CASCADE_END, tween(CASCADE_END.toInt(), easing = LinearEasing))
+      textShown -> cascadeClock.snapTo(CASCADE_END)
+      else -> cascadeClock.snapTo(0f)
     }
   }
   fun Modifier.cascadeStep(delay: Int, duration: Int, easing: CubicBezierEasing = CssEaseOut) =
@@ -697,7 +700,7 @@ private fun Sparkles(clock: State<Float>, reduced: Boolean) {
         when {
           t < 0.42f -> EaseInOut.transform(t / 0.42f).let { Triple(it, 0.3f + 0.7f * it, 180f * it) }
           t < 0.58f -> Triple(1f, 1f, 180f)
-          else -> EaseInOut.transform((1f - t) / 0.42f).let { Triple(it, 0.3f + 0.7f * it, 360f - 180f * it) }
+          else -> EaseInOut.transform((1f - t) / 0.42f).let { Triple(it, 0.3f + 0.7f * it, 180f * it) }
         }
       }
       if (alpha <= 0.01f) continue
