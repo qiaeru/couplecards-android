@@ -121,6 +121,12 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
     backStack.add(key)
   }
 
+  // Leaves [key] only if it is still on top: a second tap on a closing
+  // screen must not pop the one under it.
+  fun leave(key: NavKey) {
+    if (backStack.lastOrNull() == key) backStack.removeLastOrNull()
+  }
+
   fun popToHome() {
     while (backStack.lastOrNull() != null && backStack.last() != Home) {
       backStack.removeLastOrNull()
@@ -208,7 +214,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
                 DrawScreen(
                   pile = key.pile,
                   viewModel = viewModel,
-                  onExit = { backStack.removeLastOrNull() },
+                  onExit = { leave(key) },
                   onInactive = {
                     viewModel.clearCurrentCard()
                     popToHome()
@@ -239,7 +245,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
                 PreviewScreen(
                   cardId = key.cardId,
                   viewModel = viewModel,
-                  onExit = { backStack.removeLastOrNull() },
+                  onExit = { leave(key) },
                   showSnackbar = { message, actionLabel, onAction ->
                     showToast(message, actionLabel, onAction)
                   }
