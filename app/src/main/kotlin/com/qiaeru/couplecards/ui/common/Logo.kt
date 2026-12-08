@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -30,7 +31,8 @@ internal fun Logo(modifier: Modifier = Modifier, fontSize: TextUnit = 36.sp, glo
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically
   ) {
-    val iconSize = (fontSize.value * 1.05f).dp
+    // In dp from the sp size, so the mark grows with the system font scale.
+    val iconSize = with(LocalDensity.current) { (fontSize * 1.05f).toDp() }
     Image(
       painter = painterResource(R.drawable.ic_logo),
       contentDescription = null,
