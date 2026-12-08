@@ -95,6 +95,7 @@ import com.qiaeru.couplecards.ui.theme.ink
 import com.qiaeru.couplecards.ui.theme.pileGradient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.qiaeru.couplecards.ui.feedback.CssEaseInOut
 
 private val PileTapPattern = longArrayOf(20)
 private const val LAUNCH_MS = 450
@@ -104,7 +105,6 @@ private const val LAUNCH_NAVIGATE_MS = 380L
 private const val SCREEN_TRANSITION_MS = 1_000L
 
 private val EaseInOut = CubicBezierEasing(0.4f, 0f, 0.3f, 1f)
-private val CssEaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 private val StackShape = RoundedCornerShape(26.dp)
 
 private val Warning = Color(0xFFFFB050)

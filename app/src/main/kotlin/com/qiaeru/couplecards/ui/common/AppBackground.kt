@@ -22,8 +22,8 @@ import com.qiaeru.couplecards.ui.feedback.rememberReducedMotion
 import com.qiaeru.couplecards.ui.theme.accent2
 import com.qiaeru.couplecards.ui.theme.appColors
 import com.qiaeru.couplecards.ui.theme.violet
+import com.qiaeru.couplecards.ui.feedback.CssEaseInOut
 
-private val CssEaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 
 /**
  * The page background of the web app: a dark violet base with two corner

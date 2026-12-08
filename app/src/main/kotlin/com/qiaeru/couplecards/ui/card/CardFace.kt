@@ -110,6 +110,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
 import kotlin.random.Random
+import com.qiaeru.couplecards.ui.feedback.CssEaseInOut
 
 /** Width over height of every full-size card, as on the web (340 by 500). */
 const val CARD_ASPECT = 0.68f
@@ -118,7 +119,6 @@ internal val CardShape = RoundedCornerShape(22.dp)
 private val ArtShape = RoundedCornerShape(10.dp)
 
 private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
-private val EaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 private val CssEaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 
 private fun Color.a(alpha: Float) = copy(alpha = alpha)
@@ -165,7 +165,7 @@ internal fun CardFront(
   val halo = if (reduced || !foil) remember { mutableFloatStateOf(1f) } else loop.animateFloat(
     initialValue = 0.6f,
     targetValue = 1f,
-    animationSpec = infiniteRepeatable(tween(1_500, easing = EaseInOut), RepeatMode.Reverse),
+    animationSpec = infiniteRepeatable(tween(1_500, easing = CssEaseInOut), RepeatMode.Reverse),
     label = "halo"
   )
   val shineX = if (reduced || !shine) remember { mutableFloatStateOf(-1f) } else loop.animateFloat(
@@ -174,7 +174,7 @@ internal fun CardFront(
     animationSpec = infiniteRepeatable(
       keyframes {
         durationMillis = 6_500
-        0f at 0 using EaseInOut
+        0f at 0 using CssEaseInOut
         1f at 3_120
       }
     ),
@@ -696,9 +696,9 @@ private fun Sparkles(clock: State<Float>, reduced: Boolean) {
       } else {
         val t = ((clock.value * 2.6f - spot.delay) / 2.6f).mod(1f)
         when {
-          t < 0.42f -> EaseInOut.transform(t / 0.42f).let { Triple(it, 0.3f + 0.7f * it, 180f * it) }
+          t < 0.42f -> CssEaseInOut.transform(t / 0.42f).let { Triple(it, 0.3f + 0.7f * it, 180f * it) }
           t < 0.58f -> Triple(1f, 1f, 180f)
-          else -> EaseInOut.transform((1f - t) / 0.42f).let { Triple(it, 0.3f + 0.7f * it, 180f * it) }
+          else -> CssEaseInOut.transform((1f - t) / 0.42f).let { Triple(it, 0.3f + 0.7f * it, 180f * it) }
         }
       }
       if (alpha <= 0.01f) continue

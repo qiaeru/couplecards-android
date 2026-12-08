@@ -4,6 +4,7 @@ import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.animation.core.CubicBezierEasing
 
 /**
  * True when the user turned animations off (Settings > Accessibility >
@@ -20,3 +21,6 @@ fun rememberReducedMotion(): Boolean {
 
 /** Phones with four cores or fewer get half the particles, as on the web. */
 val isLowEndDevice: Boolean by lazy { Runtime.getRuntime().availableProcessors() <= 4 }
+
+/** The web's CSS `ease-in-out`, shared by every animation that copies one. */
+internal val CssEaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)

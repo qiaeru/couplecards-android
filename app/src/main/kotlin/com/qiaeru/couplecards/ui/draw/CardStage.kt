@@ -87,6 +87,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sign
+import com.qiaeru.couplecards.ui.feedback.CssEaseInOut
 
 // Timings and curves of the web reveal (`config.js`, `cards.css`).
 private const val ENTER_MS = 700
@@ -102,7 +103,6 @@ private val EaseFlip = CubicBezierEasing(0.7f, 0f, 0.25f, 1f)
 private val EaseIn = CubicBezierEasing(0.5f, 0f, 0.75f, 0f)
 private val CssEase = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
 private val CssEaseIn = CubicBezierEasing(0.42f, 0f, 1f, 1f)
-private val CssEaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 
 private const val TILT_MAX = 14f
 private const val ORIENTATION_CLAMP = 22f

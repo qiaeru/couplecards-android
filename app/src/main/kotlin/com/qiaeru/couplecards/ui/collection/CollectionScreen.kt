@@ -111,6 +111,7 @@ import com.qiaeru.couplecards.ui.theme.primary
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.shadow.Shadow as ShadowSpec
+import com.qiaeru.couplecards.ui.feedback.CssEaseInOut
 
 @Composable
 fun CollectionScreen(
@@ -411,7 +412,7 @@ private fun CollectionTile(
       rememberInfiniteTransition(label = "locked").animateFloat(
         initialValue = 0.35f,
         targetValue = 0.6f,
-        animationSpec = infiniteRepeatable(tween(3_500, easing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(3_500, easing = CssEaseInOut), RepeatMode.Reverse),
         label = "breathe"
       )
     } else {
@@ -533,14 +534,13 @@ private fun Modifier.freshRing(pulse: Animatable<Float, *>, reduced: Boolean): M
     }
   }
 
-private val RingEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 
 /** 0 at the start and end of each 2.2 s cycle, 1 in the middle, eased. */
 private fun ringPhase(pulse: Float, reduced: Boolean): Float {
   if (reduced) return 0f
   val t = pulse % 1f
   val tri = if (t < 0.5f) t * 2f else (1f - t) * 2f
-  return RingEasing.transform(tri)
+  return CssEaseInOut.transform(tri)
 }
 
 /** `filter: saturate(amount)` through a color matrix layer. */

@@ -27,6 +27,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.random.Random
+import com.qiaeru.couplecards.ui.feedback.CssEaseInOut
 
 // The SLUGS of the web's floating-bg.js.
 private val Slugs = listOf(
@@ -84,7 +85,7 @@ internal fun FloatingSides() {
           .graphicsLayer {
             // float-y and float-fade: up and sideways, then back, over the period.
             val t = if (reduced) 0f else ((seconds * 1000f / icon.durationMs) + icon.phase) % 1f
-            val k = EaseInOut.transform(if (t < 0.5f) t * 2 else (1 - t) * 2)
+            val k = CssEaseInOut.transform(if (t < 0.5f) t * 2 else (1 - t) * 2)
             translationX = (icon.drift * 0.5f * k).dp.toPx()
             translationY = (-28f * k).dp.toPx()
             rotationZ = icon.rotate * k
@@ -104,7 +105,6 @@ internal fun FloatingSides() {
   }
 }
 
-private val EaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 
 // The shared clock restarts every hour: a period that divides the hour
 // resumes exactly where it was, where any other makes the icon jump.
