@@ -100,6 +100,9 @@ private val PileTapPattern = longArrayOf(20)
 private const val LAUNCH_MS = 450
 private const val LAUNCH_NAVIGATE_MS = 380L
 
+// Longer than the NavDisplay crossfade (700 ms by default).
+private const val SCREEN_TRANSITION_MS = 1_000L
+
 private val EaseInOut = CubicBezierEasing(0.4f, 0f, 0.3f, 1f)
 private val CssEaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 private val StackShape = RoundedCornerShape(26.dp)
@@ -148,6 +151,9 @@ fun HomeScreen(
         scope.launch {
           delay(LAUNCH_NAVIGATE_MS)
           onOpenDraw(pile)
+          // The pile stays launched while the screen transition shows Home:
+          // reset at once, it would snap back into view under the draw.
+          delay(SCREEN_TRANSITION_MS)
           launching = null
         }
       }
