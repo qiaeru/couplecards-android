@@ -20,7 +20,8 @@ import java.io.IOException
 /** Decoded emoji art from `assets/emoji/<slug>.webp`, shared by every screen. */
 internal object EmojiCache {
   // 256 px ARGB images weigh 256 KB each: 48 of them stay under 13 MB and
-  // cover a Collection screen plus the piles.
+  // cover one Collection screen plus the piles. The deck has some 150, so a
+  // long scroll re-decodes, off the main thread.
   private val cache = LruCache<String, ImageBitmap>(48)
 
   fun peek(slug: String): ImageBitmap? = cache.get(slug)

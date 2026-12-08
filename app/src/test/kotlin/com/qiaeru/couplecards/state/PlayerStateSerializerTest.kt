@@ -33,6 +33,16 @@ class PlayerStateSerializerTest {
   }
 
   @Test
+  fun unknownThemeFromANewerVersionFallsBackAndKeepsTheRest() = runTest {
+    val json = """{"bans":{"card-a":1700000000000},"settings":{"theme":"sepia","sounds":false}}"""
+
+    val restored = PlayerStateSerializer.readFrom(ByteArrayInputStream(json.toByteArray()))
+
+    assertEquals(mapOf("card-a" to 1_700_000_000_000L), restored.bans)
+    assertEquals(Settings(sounds = false, theme = ThemeMode.SYSTEM), restored.settings)
+  }
+
+  @Test
   fun corruptedInputThrowsCorruptionException() = runTest {
     try {
       PlayerStateSerializer.readFrom(ByteArrayInputStream("not json".toByteArray()))

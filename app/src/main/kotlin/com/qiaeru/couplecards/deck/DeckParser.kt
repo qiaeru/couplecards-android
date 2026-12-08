@@ -45,12 +45,12 @@ object DeckParser {
 
     return orderedIds.map { id ->
       val byLocale = byId.getValue(id)
-      val metaSource = metaLocales.firstNotNullOfOrNull { byLocale[it] }
+      val metaSource = metaLocales.firstNotNullOf { byLocale[it] }
       Card(
         id = id,
-        pile = metaSource?.pile ?: Pile.HOME,
-        foil = metaSource?.foil ?: false,
-        emoji = metaSource?.emoji,
+        pile = metaSource.pile,
+        foil = metaSource.foil ?: false,
+        emoji = metaSource.emoji,
         translations = byLocale.mapValues { it.value.toText() }
       )
     }
