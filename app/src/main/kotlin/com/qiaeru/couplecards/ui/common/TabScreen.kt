@@ -3,7 +3,6 @@ package com.qiaeru.couplecards.ui.common
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,7 +35,7 @@ import com.qiaeru.couplecards.ui.theme.Inter
 internal fun TabScreen(
   title: String,
   onBack: () -> Unit,
-  content: @Composable (PaddingValues) -> Unit
+  content: @Composable () -> Unit
 ) {
   // On a phone on its side the header slims down so the content keeps
   // most of the little height there is.
@@ -74,7 +73,7 @@ internal fun TabScreen(
       Spacer(Modifier.size(44.dp))
     }
     Box(Modifier.weight(1f).fillMaxWidth()) {
-      content(PaddingValues(0.dp))
+      content()
     }
   }
 }

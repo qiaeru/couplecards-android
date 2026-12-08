@@ -84,11 +84,10 @@ fun HistoryScreen(
   val zone = ZoneId.systemDefault()
   val language = locale.language
 
-  TabScreen(title = stringResource(R.string.history_title), onBack = onBack) { contentPadding ->
+  TabScreen(title = stringResource(R.string.history_title), onBack = onBack) {
     Column(
       modifier = Modifier
         .fillMaxSize()
-        .padding(contentPadding)
         .padding(horizontal = 16.dp)
     ) {
       if (history.isEmpty()) {

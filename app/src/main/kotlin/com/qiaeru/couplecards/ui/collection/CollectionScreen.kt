@@ -142,11 +142,10 @@ fun CollectionScreen(
   // The card drawn last pulses once the user arrives, so it is easy to find.
   val freshId = remember { uiState.playerState.history.firstOrNull()?.cardId }
 
-  TabScreen(title = stringResource(R.string.collection_title), onBack = onBack) { contentPadding ->
+  TabScreen(title = stringResource(R.string.collection_title), onBack = onBack) {
     Column(
       modifier = Modifier
         .fillMaxSize()
-        .padding(contentPadding)
         .padding(horizontal = 16.dp)
     ) {
       Column(

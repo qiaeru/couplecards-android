@@ -110,11 +110,10 @@ fun SettingsScreen(
   var showResetDialog by remember { mutableStateOf(false) }
   var showLicensesDialog by remember { mutableStateOf(false) }
 
-  TabScreen(title = stringResource(R.string.settings_title), onBack = onBack) { contentPadding ->
+  TabScreen(title = stringResource(R.string.settings_title), onBack = onBack) {
     Column(
       modifier = Modifier
         .fillMaxSize()
-        .padding(contentPadding)
         .verticalScroll(rememberScrollState())
         .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp)
