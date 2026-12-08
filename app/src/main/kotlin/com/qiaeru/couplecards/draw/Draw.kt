@@ -63,4 +63,4 @@ fun pileCounts(cards: List<Card>, bans: Set<String>): Map<Pile, PileCount> {
   }
 }
 
-fun discoveredIds(history: List<HistoryEntry>): Set<String> = history.map { it.cardId }.toSet()
+fun discoveredIds(history: List<HistoryEntry>): Set<String> = history.mapTo(HashSet()) { it.cardId }

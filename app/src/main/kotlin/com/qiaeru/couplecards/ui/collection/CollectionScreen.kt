@@ -67,7 +67,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -89,9 +88,11 @@ import com.qiaeru.couplecards.R
 import com.qiaeru.couplecards.deck.Card
 import com.qiaeru.couplecards.deck.Pile
 import com.qiaeru.couplecards.deck.textFor
+import com.qiaeru.couplecards.draw.discoveredIds
 import com.qiaeru.couplecards.ui.GameViewModel
 import com.qiaeru.couplecards.ui.card.MiniCardFront
 import com.qiaeru.couplecards.ui.common.EmptyState
+import com.qiaeru.couplecards.ui.common.cardLanguage
 import com.qiaeru.couplecards.ui.common.FilterChips
 import com.qiaeru.couplecards.ui.common.SurfaceBorder
 import com.qiaeru.couplecards.ui.common.TabScreen
@@ -131,9 +132,8 @@ fun CollectionScreen(
   val filter by viewModel.collectionFilter.collectAsStateWithLifecycle()
   // Screen state only: gone when the screen leaves composition.
   var query by rememberSaveable { mutableStateOf("") }
-  val locales = LocalConfiguration.current.locales
-  val language = if (locales.size() > 0) locales[0].language else "en"
-  val discovered = uiState.playerState.history.mapTo(mutableSetOf()) { it.cardId }
+  val language = cardLanguage()
+  val discovered = discoveredIds(uiState.playerState.history)
   val banned = uiState.bannedIds
   val scoped = scopeCards(uiState.cards, filter, discovered, banned)
   val progress = collectionProgress(scoped, discovered)

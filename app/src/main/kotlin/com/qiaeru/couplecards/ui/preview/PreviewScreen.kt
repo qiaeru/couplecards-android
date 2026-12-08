@@ -18,17 +18,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qiaeru.couplecards.R
-import com.qiaeru.couplecards.deck.FALLBACK_LOCALE
 import com.qiaeru.couplecards.deck.textFor
 import com.qiaeru.couplecards.ui.GameViewModel
 import com.qiaeru.couplecards.ui.common.HeightClass
 import com.qiaeru.couplecards.ui.common.Logo
+import com.qiaeru.couplecards.ui.common.cardLanguage
 import com.qiaeru.couplecards.ui.common.heightClass
 import com.qiaeru.couplecards.ui.common.isShortLandscape
 import com.qiaeru.couplecards.ui.draw.ActionButton
@@ -52,8 +51,6 @@ fun PreviewScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
-  val locales = LocalConfiguration.current.locales
-  val localeCode = if (locales.size() > 0) locales[0].language else null
   val vibrationsEnabled = uiState.playerState.settings.vibrations
 
   // Like the web app, a card unknown to the deck or never drawn can never be
@@ -70,7 +67,7 @@ fun PreviewScreen(
 
   val card = uiState.cardsById[cardId] ?: return
   val banned = cardId in uiState.bannedIds
-  val text = card.textFor(localeCode ?: FALLBACK_LOCALE)
+  val text = card.textFor(cardLanguage())
   val bannedMessage = stringResource(R.string.collection_toast_banned)
   val restoredMessage = stringResource(R.string.collection_toast_restored)
   val undoActionLabel = stringResource(R.string.common_undo)

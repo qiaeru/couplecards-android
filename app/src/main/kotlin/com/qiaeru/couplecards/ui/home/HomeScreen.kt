@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -107,12 +108,6 @@ private val StackShape = RoundedCornerShape(26.dp)
 private val Warning = Color(0xFFFFB050)
 private val WarningText = Color(0xFFFFD089)
 private val WarningPill = Warning.copy(alpha = 0.22f).compositeOver(ink)
-
-private fun Color.compositeOver(background: Color): Color = Color(
-  red = red * alpha + background.red * (1 - alpha),
-  green = green * alpha + background.green * (1 - alpha),
-  blue = blue * alpha + background.blue * (1 - alpha)
-)
 
 @Composable
 fun HomeScreen(

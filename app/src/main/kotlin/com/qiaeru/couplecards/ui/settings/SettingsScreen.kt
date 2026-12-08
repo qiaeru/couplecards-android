@@ -69,6 +69,8 @@ import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qiaeru.couplecards.R
+import com.qiaeru.couplecards.deck.FALLBACK_LOCALE
+import com.qiaeru.couplecards.deck.SUPPORTED_LOCALES
 import com.qiaeru.couplecards.ui.GameViewModel
 import com.qiaeru.couplecards.ui.common.PillSwitch
 import com.qiaeru.couplecards.ui.common.SmallButton
@@ -82,8 +84,6 @@ import com.qiaeru.couplecards.ui.common.rememberPressScale
 import com.qiaeru.couplecards.ui.common.tileSurface
 import com.qiaeru.couplecards.ui.theme.Inter
 
-private val SUPPORTED_LANGUAGES = listOf("fr", "en", "de", "it", "es")
-
 // License names are proper nouns, not translated wording, so they live in code.
 private val LICENSES = listOf(
   "Couplecards: MIT License",
@@ -94,7 +94,7 @@ private val LICENSES = listOf(
   "Kotlin and kotlinx libraries (JetBrains): Apache License 2.0"
 )
 
-private val SOURCE_CODE_URL = "https://github.com/qiaeru/couplecards-android"
+private const val SOURCE_CODE_URL = "https://github.com/qiaeru/couplecards-android"
 
 @Composable
 fun SettingsScreen(
@@ -216,7 +216,7 @@ private fun LanguageDialog(onDismiss: () -> Unit) {
       modifier = Modifier.selectableGroup(),
       verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-      for (code in SUPPORTED_LANGUAGES) {
+      for (code in SUPPORTED_LOCALES) {
         LanguageOption(code, code == selected) {
           // The activity recreates itself with the new locale.
           AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(code))
@@ -461,7 +461,7 @@ private fun currentLanguage(): String {
   } else {
     appLocales[0]?.language ?: ""
   }
-  return if (configured in SUPPORTED_LANGUAGES) configured else "en"
+  return if (configured in SUPPORTED_LOCALES) configured else FALLBACK_LOCALE
 }
 
 // The deprecated overload works on every API level and keeps the code short.

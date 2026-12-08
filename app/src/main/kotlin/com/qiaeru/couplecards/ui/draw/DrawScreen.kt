@@ -48,9 +48,9 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -65,12 +65,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qiaeru.couplecards.R
-import com.qiaeru.couplecards.deck.FALLBACK_LOCALE
 import com.qiaeru.couplecards.deck.Pile
 import com.qiaeru.couplecards.deck.textFor
 import com.qiaeru.couplecards.ui.GameViewModel
 import com.qiaeru.couplecards.ui.common.HeightClass
 import com.qiaeru.couplecards.ui.common.Logo
+import com.qiaeru.couplecards.ui.common.cardLanguage
 import com.qiaeru.couplecards.ui.common.heightClass
 import com.qiaeru.couplecards.ui.common.isShortLandscape
 import com.qiaeru.couplecards.ui.feedback.Haptics
@@ -107,15 +107,6 @@ internal val drawBackdrop: Brush
     )
   }
 
-private fun Color.compositeOver(background: Color): Color {
-  val a = alpha
-  return Color(
-    red = red * a + background.red * (1 - a),
-    green = green * a + background.green * (1 - a),
-    blue = blue * a + background.blue * (1 - a)
-  )
-}
-
 @Composable
 fun DrawScreen(
   pile: Pile,
@@ -126,7 +117,6 @@ fun DrawScreen(
   val currentCard by viewModel.currentCard.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val view = LocalView.current
-  val configuration = LocalConfiguration.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val settings = uiState.playerState.settings
 
@@ -173,9 +163,7 @@ fun DrawScreen(
   val card = currentCard ?: return
   val landscape = isShortLandscape()
   val compact = heightClass() != HeightClass.REGULAR
-  val locales = configuration.locales
-  val localeCode = if (locales.size() > 0) locales[0].language else null
-  val text = card.textFor(localeCode ?: FALLBACK_LOCALE)
+  val text = card.textFor(cardLanguage())
 
   fun vibrate(pattern: LongArray) {
     if (settings.vibrations) Haptics.vibrate(context, pattern)

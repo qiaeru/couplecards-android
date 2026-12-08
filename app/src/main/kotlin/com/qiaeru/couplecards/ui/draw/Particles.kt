@@ -57,10 +57,6 @@ internal class ParticleField(private val particleDensity: Float) {
   var cardHalf = Size(150f, 220f)
   var screenHalfWidth = 200f
 
-  val isIdle: Boolean
-    get() = motes.isEmpty() && embers.isEmpty() && drifts.isEmpty() && shockwaves.isEmpty() &&
-      !ambient && clock.longValue >= dustUntil
-
   fun clear() {
     motes.clear()
     embers.clear()
