@@ -129,8 +129,8 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
 
   val current = backStack.lastOrNull()
 
-  // The rules are a guided tour over Home, shown once on the first launch
-  // and again from the Rules tab.
+  // The guided tour over Home, shown once on the first launch and again
+  // from Settings.
   var tutorialOpen by rememberSaveable { mutableStateOf(false) }
   fun openTutorial() {
     snackbarHostState.currentSnackbarData?.dismiss()
@@ -147,7 +147,10 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
   val onStage = current is Draw || current is Preview
 
   val tabs = listOf(
-    NavTab(stringResource(R.string.rules_title), R.drawable.ic_nav_rules, tutorialOpen) { openTutorial() },
+    NavTab(stringResource(R.string.nav_home), R.drawable.ic_nav_home, current == Home && !tutorialOpen) {
+      snackbarHostState.currentSnackbarData?.dismiss()
+      popToHome()
+    },
     NavTab(stringResource(R.string.collection_title), R.drawable.ic_nav_collection, current is Collection) {
       switchTab(Collection())
     },
@@ -247,6 +250,7 @@ fun CouplecardsNavHost(viewModel: GameViewModel, onSystemBars: (light: Boolean) 
                   SettingsScreen(
                     viewModel = viewModel,
                     onBack = { popToHome() },
+                    onReplayTutorial = { openTutorial() },
                     onResetData = {
                       viewModel.resetData()
                       showToast(resetDataMessage)

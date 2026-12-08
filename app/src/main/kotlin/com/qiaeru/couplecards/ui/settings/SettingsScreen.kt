@@ -100,6 +100,7 @@ private val SOURCE_CODE_URL = "https://github.com/qiaeru/couplecards-android"
 fun SettingsScreen(
   viewModel: GameViewModel,
   onBack: () -> Unit,
+  onReplayTutorial: () -> Unit,
   onResetData: () -> Unit
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -123,6 +124,7 @@ fun SettingsScreen(
         onOpenDialog = { showLanguageDialog = true }
       )
       ThemeRow(selected = settings.theme, onSelect = viewModel::setTheme)
+      TutorialRow(onReplay = onReplayTutorial)
       ToggleRow(
         label = stringResource(R.string.settings_vibrations),
         enabled = settings.vibrations,
@@ -324,6 +326,18 @@ private fun ToggleRow(label: String, enabled: Boolean, onEnabledChange: (Boolean
   ) {
     RowLabel(label)
     PillSwitch(checked = enabled)
+  }
+}
+
+@Composable
+private fun TutorialRow(onReplay: () -> Unit) {
+  CardRow(onClick = null) {
+    RowLabel(stringResource(R.string.settings_tutorial))
+    SmallButton(
+      text = stringResource(R.string.settings_tutorial_action),
+      style = SmallButtonStyle.DEFAULT,
+      onClick = onReplay
+    )
   }
 }
 

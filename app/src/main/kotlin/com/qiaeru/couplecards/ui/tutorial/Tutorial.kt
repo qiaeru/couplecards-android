@@ -46,7 +46,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -63,14 +62,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.qiaeru.couplecards.R
 import com.qiaeru.couplecards.deck.Pile
-import com.qiaeru.couplecards.ui.common.PileTag
+import com.qiaeru.couplecards.ui.pileLabel
 import com.qiaeru.couplecards.ui.common.RadiusLg
 import com.qiaeru.couplecards.ui.common.ShadowLg
 import com.qiaeru.couplecards.ui.common.SmallButton
@@ -110,7 +108,13 @@ fun ProvideTutorialTargets(targets: TutorialTargets, content: @Composable () -> 
   CompositionLocalProvider(LocalTutorialTargets provides targets, content = content)
 }
 
-private class Step(val target: (Map<String, Rect>) -> Rect?, val body: @Composable () -> Unit)
+private class Step(
+  val target: (Map<String, Rect>) -> Rect?,
+  // Lit as it is, with no margin or rounded corners: the navigation bar sits
+  // on the screen edge, and a margin would show a strip of page around it.
+  val flush: Boolean = false,
+  val body: @Composable () -> Unit
+)
 
 private val Body = TextStyle(
   fontFamily = Inter,
@@ -126,9 +130,9 @@ private fun union(a: Rect?, b: Rect?): Rect? = when {
 }
 
 /**
- * The guided tour that replaces the rules page: the screen dims, a gold ring
- * lights the part being explained (a pile, both piles, the navigation), and
- * a parchment bubble beside it says what it does. A tap anywhere goes on.
+ * The guided tour: the screen dims, a gold ring lights the part being
+ * explained (a pile, both piles, the navigation), and a parchment bubble
+ * beside it says what it does. A tap anywhere goes on.
  */
 @Composable
 fun TutorialOverlay(onFinish: () -> Unit) {
@@ -146,23 +150,19 @@ fun TutorialOverlay(onFinish: () -> Unit) {
           Text(stringResource(R.string.tutorial_welcome_text), style = Body.copy(color = text))
         }
       },
-      Step({ it[TARGET_PILE_HOME] }) { PileLine(Pile.HOME, stringResource(R.string.rules_home_text), text) },
-      Step({ it[TARGET_PILE_OUTDOOR] }) { PileLine(Pile.OUTDOOR, stringResource(R.string.rules_outdoor_text), text) },
+      Step({ it[TARGET_PILE_HOME] }) {
+        Text(stringResource(R.string.tutorial_home, pileLabel(Pile.HOME)), style = Body.copy(color = text))
+      },
+      Step({ it[TARGET_PILE_OUTDOOR] }) {
+        Text(stringResource(R.string.tutorial_outdoor, pileLabel(Pile.OUTDOOR)), style = Body.copy(color = text))
+      },
       Step({ union(it[TARGET_PILE_HOME], it[TARGET_PILE_OUTDOOR]) }) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Text(stringResource(R.string.rules_draw), style = Body.copy(color = text))
-          Text(stringResource(R.string.rules_foil), style = Body.copy(color = text))
-        }
+        Text(stringResource(R.string.tutorial_draw), style = Body.copy(color = text))
       },
-      Step({ null }) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Text(stringResource(R.string.rules_reveal), style = Body.copy(color = text))
-          Bullet(stringResource(R.string.rules_return), text)
-          Bullet(stringResource(R.string.rules_ban), text)
-          Text(stringResource(R.string.rules_swipe), style = Body.copy(color = text))
-        }
-      },
-      Step({ it[TARGET_NAV] }) { Text(stringResource(R.string.tutorial_nav), style = Body.copy(color = text)) }
+      Step({ null }) { Text(stringResource(R.string.tutorial_choices), style = Body.copy(color = text)) },
+      Step({ it[TARGET_NAV] }, flush = true) {
+        Text(stringResource(R.string.tutorial_nav), style = Body.copy(color = text))
+      }
     )
   }
   var index by rememberSaveable { mutableIntStateOf(0) }
@@ -174,9 +174,11 @@ fun TutorialOverlay(onFinish: () -> Unit) {
     if (index > 0) index-- else onFinish()
   }
 
-  val hole = steps[index].target(targets.rects)
+  val step = steps[index]
+  val hole = step.target(targets.rects)
   val padding = with(androidx.compose.ui.platform.LocalDensity.current) { 10.dp.toPx() }
-  val holeRect = hole?.inflate(padding)
+  val holeRect = if (step.flush) hole else hole?.inflate(padding)
+  val corner by animateFloatAsState(if (step.flush) 0f else 26f, tween(if (reduced) 0 else 350), label = "corner")
   // Without a target the hole stays where it was and only the ring fades,
   // so the light does not fly across the screen for nothing.
   var lastHole by remember { mutableStateOf(Rect(Offset.Zero, Size.Zero)) }
@@ -203,7 +205,7 @@ fun TutorialOverlay(onFinish: () -> Unit) {
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { next() }
         .clearAndSetSemantics {}
     ) {
-      val radius = CornerRadius(26.dp.toPx())
+      val radius = CornerRadius(corner.dp.toPx())
       val path = Path().apply {
         fillType = PathFillType.EvenOdd
         addRect(Rect(Offset.Zero, size))
@@ -320,21 +322,5 @@ private fun Bubble(
         onClick = onNext
       )
     }
-  }
-}
-
-@Composable
-private fun PileLine(pile: Pile, text: String, color: Color) {
-  Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-    PileTag(pile, Modifier.padding(top = 2.dp))
-    Text(text, modifier = Modifier.weight(1f), style = Body.copy(color = color))
-  }
-}
-
-@Composable
-private fun Bullet(text: String, color: Color) {
-  Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-    Text("•", modifier = Modifier.clearAndSetSemantics {}, style = Body.copy(color = color, textAlign = TextAlign.Center))
-    Text(text, modifier = Modifier.weight(1f), style = Body.copy(color = color))
   }
 }

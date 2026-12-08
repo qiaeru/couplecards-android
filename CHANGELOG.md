@@ -6,15 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Settings can replay the guided tour, which still opens on the first launch.
+
 ### Changed
 
 - The light theme now covers the cards, the piles, the draw screen and the card previews, which stayed dark until now.
 - The automatic theme, which follows the system, is the default. It also applies to anyone who had picked Dark in 1.1.0, since the app cannot tell that choice from the old default: Dark can be picked again in Settings.
+- Home replaces Rules in the navigation.
+- The guided tour is friendlier and describes each pile in a full sentence. The French text says "pioche" for a pile everywhere.
 - The launch screen follows the system theme.
 
 ### Fixed
 
 - In the light theme, the pile shadows are no longer cut off and the pile cards no longer show square corners.
+- The last step of the tour no longer shows a strip of the page above the highlighted navigation bar.
 - In the light theme, undiscovered Collection cards are no longer near black.
 
 ## [1.1.0] - 2026-12-08
