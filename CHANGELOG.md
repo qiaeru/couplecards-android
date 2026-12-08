@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Banning or restoring a card from its preview plays the same sound as on the draw screen.
 - Closing a card preview, or going back, takes its Undo message away with it.
 - The floating emoji beside the piles no longer jump once an hour.
-- TalkBack no longer reads the cross of the Collection search clear button on top of its name.
+- TalkBack no longer reads the decorative cross of the Collection search clear button or the arrow of the Language row.
 
 ## [1.2.0] - 2026-12-08
 

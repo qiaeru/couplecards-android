@@ -202,7 +202,7 @@ private fun LanguageRow(label: String, onOpenDialog: () -> Unit) {
       val language = currentLanguage()
       Flag(language, width = 22.dp)
       Text(languageLabel(language), style = rowText())
-      Text("▾", style = rowText().copy(color = TextSoft, fontSize = 12.sp))
+      Text("▾", modifier = Modifier.clearAndSetSemantics {}, style = rowText().copy(color = TextSoft, fontSize = 12.sp))
     }
   }
 }
