@@ -34,13 +34,14 @@ private val CssEaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 fun AppBackground(modifier: Modifier = Modifier) {
   val reduced = rememberReducedMotion()
   val loop = rememberInfiniteTransition(label = "background")
-  val shimmer = loop.animateFloat(
+  // Reduced motion draws both layers still: no animation, so no frame either.
+  val shimmer = if (reduced) null else loop.animateFloat(
     initialValue = 0f,
     targetValue = 1f,
     animationSpec = infiniteRepeatable(tween(42_000, easing = CssEaseInOut), RepeatMode.Reverse),
     label = "shimmer"
   )
-  val drift = loop.animateFloat(
+  val drift = if (reduced) null else loop.animateFloat(
     initialValue = 0f,
     targetValue = 1f,
     animationSpec = infiniteRepeatable(tween(34_000, easing = CssEaseInOut), RepeatMode.Reverse),
@@ -64,14 +65,14 @@ fun AppBackground(modifier: Modifier = Modifier) {
       onDrawBehind {
         drawRect(backgroundTop)
 
-        val s = if (reduced) 0.5f else shimmer.value
+        val s = shimmer?.value ?: 0.5f
         translate(origin.x + layer.width * (0.03f - 0.06f * s), origin.y + layer.height * (0.02f - 0.04f * s)) {
           drawRect(base, size = layer)
           drawRect(topGlow, size = layer)
           drawRect(bottomGlow, size = layer)
         }
 
-        val d = if (reduced) 0.5f else drift.value
+        val d = drift?.value ?: 0.5f
         val dx = (-55f + 110f * d).dp.toPx()
         val dy = (-35f + 70f * d).dp.toPx()
         val grow = 1f + 0.08f * d
