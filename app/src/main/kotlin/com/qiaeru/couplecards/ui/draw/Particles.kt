@@ -34,9 +34,15 @@ private val ShockwavePink = Color(0xFFFFB4D2).copy(alpha = 0.5f)
  * Every particle is a pure function of the time since it was born, so the
  * field only needs a frame clock; nothing moves when [clock] is not read.
  */
+private val ShockwaveStrokes = listOf(18.dp to 0.12f, 8.dp to 0.25f, 2.dp to 1f)
+
 internal class ParticleField(private val particleDensity: Float) {
 
   val clock = mutableLongStateOf(0L)
+
+  /** The latest frame time, for the spawners; [clock] stops while nothing shows. */
+  var now = 0L
+    private set
 
   /** The dust colors of the current theme (`CardPalette.dust`). */
   var dust: List<Color> = emptyList()
@@ -107,6 +113,10 @@ internal class ParticleField(private val particleDensity: Float) {
 
   /** Advances the spawners and drops finished particles; call once a frame. */
   fun tick(now: Long) {
+    // Frames stop in the background: on return, start the spawners afresh
+    // rather than replay minutes of particles that would expire at once.
+    if (now - nextDustTick > 55) nextDustTick = now
+    if (now - nextAmbientTick > 550) nextAmbientTick = now
     if (now < dustUntil) {
       val perTick = max(1, (2 * particleDensity).roundToInt())
       while (nextDustTick <= now) {
@@ -125,7 +135,11 @@ internal class ParticleField(private val particleDensity: Float) {
     embers.removeAll { now > it.born + it.duration }
     drifts.removeAll { now > it.born + it.duration }
     shockwaves.removeAll { now > it.born + SHOCKWAVE_MS }
-    clock.longValue = now
+    this.now = now
+    // Writing the clock redraws both canvases: an empty field skips it, or
+    // the stage would repaint every frame for nothing.
+    val alive = motes.isNotEmpty() || embers.isNotEmpty() || drifts.isNotEmpty() || shockwaves.isNotEmpty()
+    if (alive) clock.longValue = now
   }
 
   private fun newMote(now: Long): Mote {
@@ -226,7 +240,7 @@ internal class ParticleField(private val particleDensity: Float) {
       val topLeft = center - Offset(ringSize.width / 2, ringSize.height / 2)
       val radius = CornerRadius(26.dp.toPx() * scale)
       // A wide faint stroke under the sharp one stands in for the CSS glow.
-      for ((width, glowAlpha) in listOf(18.dp to 0.12f, 8.dp to 0.25f, 2.dp to 1f)) {
+      for ((width, glowAlpha) in ShockwaveStrokes) {
         drawRoundRect(
           color = w.color,
           topLeft = topLeft,

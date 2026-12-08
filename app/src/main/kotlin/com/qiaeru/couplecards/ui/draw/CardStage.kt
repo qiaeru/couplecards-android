@@ -208,7 +208,7 @@ internal fun CardStage(
       revealed = true
       if (!reduced) {
         launch { ground.animateTo(1f, tween(600)) }
-        if (swipeEnabled) particles.startAmbient(particles.clock.longValue)
+        if (swipeEnabled) particles.startAmbient(particles.now)
       }
       currentOnRevealed()
       return@LaunchedEffect
@@ -228,7 +228,7 @@ internal fun CardStage(
         launch { lift.animateTo(0f, tween(ENTER_MS, easing = EaseSpring)) }
       }
       // Charge: the card levitates while the gold dust swirls into it.
-      particles.startDust(particles.clock.longValue)
+      particles.startDust(particles.now)
       launch { glow.animateTo(1f, tween(400, easing = CssEase)) }
       launch { edge.animateTo(1f, tween(1_600, easing = CssEaseIn)) }
       coroutineScope {
@@ -236,7 +236,7 @@ internal fun CardStage(
         launch { lift.keys(CHARGE_MS, EaseInOut, 0.55f to -14f, 1f to -18f) }
       }
       // Inhale: one sharp contraction before the release.
-      particles.stopDust(particles.clock.longValue)
+      particles.stopDust(particles.now)
       coroutineScope {
         launch { scale.keys(CLIMAX_MS, EaseInOut, 0.55f to 0.965f, 1f to 1.09f) }
         launch { lift.keys(CLIMAX_MS, EaseInOut, 0.55f to -14f, 1f to -20f) }
@@ -255,14 +255,14 @@ internal fun CardStage(
     settled = true
     launch { glow.animateTo(0f, tween(400, easing = CssEase)) }
     if (!reduced) {
-      particles.landing(particles.clock.longValue, pileGlow(card.pile))
+      particles.landing(particles.now, pileGlow(card.pile))
       cascade = true
       launch { ground.animateTo(1f, tween(600)) }
     }
     textShown = true
     delay(if (reduced) REDUCED_DELAY_MS else REVEAL_DELAY_MS)
     revealed = true
-    if (!reduced && swipeEnabled) particles.startAmbient(particles.clock.longValue)
+    if (!reduced && swipeEnabled) particles.startAmbient(particles.now)
     currentOnRevealed()
   }
 
@@ -282,19 +282,20 @@ internal fun CardStage(
   }
 
   val loops = rememberInfiniteTransition(label = "stage")
-  val breathe by loops.animateFloat(
+  // Reduced motion draws the glows still: no loop, so no frame either.
+  val breathe = if (reduced) null else loops.animateFloat(
     initialValue = 0.8f,
     targetValue = 1.05f,
     animationSpec = infiniteRepeatable(tween(800, easing = CssEaseInOut), RepeatMode.Reverse),
     label = "breathe"
   )
-  val heartbeat = loops.animateFloat(
+  val heartbeat = if (reduced) null else loops.animateFloat(
     initialValue = 0f,
     targetValue = 1f,
     animationSpec = infiniteRepeatable(tween(1_600, easing = LinearEasing)),
     label = "heartbeat"
   )
-  val groundBreath by loops.animateFloat(
+  val groundBreath = if (reduced) null else loops.animateFloat(
     initialValue = 0f,
     targetValue = 1f,
     animationSpec = infiniteRepeatable(tween(2_250, easing = CssEaseInOut), RepeatMode.Reverse),
@@ -352,7 +353,7 @@ internal fun CardStage(
       val center = Offset(size.width / 2, size.height / 2)
       val g = glow.value
       if (g > 0f) {
-        val r = glowDiameter.dp.toPx() / 2 * (if (reduced) 1f else breathe)
+        val r = glowDiameter.dp.toPx() / 2 * (breathe?.value ?: 1f)
         val reach = r * 1.4142f
         drawCircle(
           Brush.radialGradient(
@@ -371,7 +372,7 @@ internal fun CardStage(
       particles.drawBehind(this)
       val gr = ground.value
       if (gr > 0f) {
-        val breath = groundBreath
+        val breath = groundBreath?.value ?: 0f
         val w = cardW.dp.toPx() * 0.68f * (1f - 0.14f * breath)
         val h = 22.dp.toPx()
         val cy = center.y + cardH.dp.toPx() / 2 + cardH.dp.toPx() * 0.06f - h / 2
@@ -495,7 +496,7 @@ internal fun CardStage(
             rotationY = turn.value
             cameraDistance = 22f * this.density
           }
-          .drawBehind { drawHalo(card.pile, heartbeat.value, reduced) }
+          .drawBehind { drawHalo(card.pile, heartbeat?.value ?: 0f, reduced) }
       ) {
         if (!showFace) {
           CardBack(card.pile, Modifier.fillMaxSize(), edgeLight = { if (reduced) 0f else edge.value })
@@ -558,7 +559,7 @@ private suspend fun Animatable<Float, AnimationVector1D>.keys(
 
 /**
  * The pile-tinted halo behind the card, beating twice then resting
- * (`halo-heartbeat`): an ellipse 20 dp larger than the card.
+ * (`halo-heartbeat`): an ellipse reaching 20 dp past the card on every side.
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHalo(pile: Pile, t: Float, reduced: Boolean) {
   val (opacity, scale) = if (reduced) {
