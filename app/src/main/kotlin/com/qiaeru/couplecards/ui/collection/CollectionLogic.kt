@@ -3,6 +3,7 @@ package com.qiaeru.couplecards.ui.collection
 import com.qiaeru.couplecards.deck.Card
 import com.qiaeru.couplecards.deck.Pile
 import com.qiaeru.couplecards.deck.textFor
+import java.text.Normalizer
 import java.util.Locale
 
 enum class CollectionFilter { ALL, HOME, OUTDOOR, RARE, BANNED, UNDISCOVERED }
@@ -35,13 +36,18 @@ fun searchCards(
   discovered: Set<String>,
   language: String
 ): List<Card> {
-  val needle = query.trim().lowercase(Locale.ROOT)
+  val needle = query.trim().folded()
   if (needle.isEmpty()) return scoped
   return scoped.filter { card ->
     // The search covers discovered cards only, like the web app.
     if (card.id !in discovered) return@filter false
     val text = card.textFor(language)
-    text.title.lowercase(Locale.ROOT).contains(needle) ||
-      text.description.lowercase(Locale.ROOT).contains(needle)
+    text.title.folded().contains(needle) || text.description.folded().contains(needle)
   }
 }
+
+private val Marks = Regex("\\p{M}+")
+
+/** Lowercase without accents, so "ete" finds "été". */
+private fun String.folded(): String =
+  Normalizer.normalize(lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(Marks, "")

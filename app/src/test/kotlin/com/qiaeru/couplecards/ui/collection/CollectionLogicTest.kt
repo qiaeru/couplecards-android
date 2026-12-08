@@ -87,6 +87,19 @@ class CollectionLogicTest {
   }
 
   @Test
+  fun searchIgnoresAccents() {
+    val accented = Card(
+      id = "fr-a",
+      pile = Pile.HOME,
+      foil = false,
+      emoji = null,
+      translations = mapOf("fr" to CardText(title = "Pique-nique d'été", description = "Sous un arbre"))
+    )
+    assertEquals(listOf(accented), searchCards(listOf(accented), "ETE", setOf("fr-a"), "fr"))
+    assertEquals(listOf(accented), searchCards(listOf(accented), "été", setOf("fr-a"), "fr"))
+  }
+
+  @Test
   fun searchOnlyCoversDiscoveredCards() {
     val byTitle = searchCards(cards, "home-b", emptySet(), "en")
     assertEquals(emptyList<Card>(), byTitle)
