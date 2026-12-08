@@ -35,6 +35,7 @@ import com.qiaeru.couplecards.ui.draw.ActionStyle
 import com.qiaeru.couplecards.ui.draw.CardStage
 import com.qiaeru.couplecards.ui.draw.drawBackdrop
 import com.qiaeru.couplecards.ui.feedback.Haptics
+import com.qiaeru.couplecards.ui.feedback.Sounds
 import com.qiaeru.couplecards.ui.pileLabel
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -52,6 +53,7 @@ fun PreviewScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val vibrationsEnabled = uiState.playerState.settings.vibrations
+  val soundsEnabled = uiState.playerState.settings.sounds
 
   // Like the web app, a card unknown to the deck or never drawn can never be
   // previewed: leave right away.
@@ -103,6 +105,7 @@ fun PreviewScreen(
             compact = compact,
             onClick = {
               if (vibrationsEnabled) Haptics.vibrate(context, RestorePattern)
+              if (soundsEnabled) Sounds.returned()
               viewModel.unbanCard(cardId)
               showSnackbar(restoredMessage, null) {}
             }
@@ -115,6 +118,7 @@ fun PreviewScreen(
             compact = compact,
             onClick = {
               if (vibrationsEnabled) Haptics.vibrate(context, BanPattern)
+              if (soundsEnabled) Sounds.ban()
               viewModel.banCard(cardId)
               showSnackbar(bannedMessage, undoActionLabel) { viewModel.unbanCard(cardId) }
             }
