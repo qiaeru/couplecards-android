@@ -13,12 +13,13 @@ if [ -z "$TAG" ]; then
   exit 1
 fi
 
+# Every locale is downloaded and validated before any file moves, so a failed
+# or malformed download leaves the whole deck as it was, never half updated.
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
 for locale in fr en de it es; do
   url="https://raw.githubusercontent.com/qiaeru/couplecards/${TAG}/data/cards.${locale}.json"
-  tmp="$(mktemp)"
-  trap 'rm -f "$tmp"' EXIT
-  # Download to a temp file and validate before moving, so a failed or
-  # malformed download never leaves a broken file in the repo.
+  tmp="$stage/cards.${locale}.json"
   curl -fsSL "$url" -o "$tmp"
   python3 - "$tmp" <<'EOF'
 import json
@@ -29,7 +30,9 @@ with open(sys.argv[1], encoding="utf-8") as f:
 if not isinstance(data.get("cards"), list):
     raise SystemExit("invalid deck file: missing cards array")
 EOF
-  mv "$tmp" "$OUT_DIR/cards.${locale}.json"
+done
+for locale in fr en de it es; do
+  mv "$stage/cards.${locale}.json" "$OUT_DIR/cards.${locale}.json"
   echo "Synced cards.${locale}.json from tag ${TAG}"
 done
 
