@@ -19,12 +19,13 @@ object Haptics {
       // Waveform format: leading 0 delay, then alternating on/off durations.
       VibrationEffect.createWaveform(longArrayOf(0L) + pattern, -1)
     }
-    vibrator(context).vibrate(effect)
+    vibrator(context)?.vibrate(effect)
   }
 
-  private fun vibrator(context: Context): Vibrator =
+  // getSystemService may return null: no vibration then, rather than a crash.
+  private fun vibrator(context: Context): Vibrator? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      context.getSystemService(VibratorManager::class.java).defaultVibrator
+      context.getSystemService(VibratorManager::class.java)?.defaultVibrator
     } else {
       @Suppress("DEPRECATION")
       context.getSystemService(Vibrator::class.java)
